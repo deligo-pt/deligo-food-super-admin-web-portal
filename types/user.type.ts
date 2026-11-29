@@ -30,6 +30,8 @@ export type TAgent = {
 
   status: keyof typeof USER_STATUS;
   isEmailVerified: boolean;
+  /** Phone verified by SMS code (mobile) or by an admin (landline). Backend 29 Nov 2026. */
+  isContactNumberVerified?: boolean;
   isDeleted: boolean;
   isUpdateLocked: boolean;
 
@@ -160,6 +162,8 @@ export type TVendor = {
 
   status: keyof typeof USER_STATUS;
   isEmailVerified: boolean;
+  /** Phone verified by SMS code (mobile) or by an admin (landline). Backend 29 Nov 2026. */
+  isContactNumberVerified?: boolean;
   isDeleted: boolean;
   isUpdateLocked: boolean;
 

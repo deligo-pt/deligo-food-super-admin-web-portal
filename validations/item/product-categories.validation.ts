@@ -8,6 +8,9 @@ export const productCategoryValidation = z.object({
 
     isActive: z.boolean().optional(),
 
+    // Required; the field shows its own translated message.
+    classification: z.enum(["FOOD", "DRINKS"], { message: "category_type_required" }),
+
     currentLang: z.enum(["en", "pt"]),
 })
     .superRefine((data, ctx) => {

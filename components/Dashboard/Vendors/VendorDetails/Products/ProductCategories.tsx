@@ -8,7 +8,8 @@ import AddCategoryModal from "../AddCategoryModal";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import { ChevronDown, PlusIcon, GripVertical } from "lucide-react";
 import { TMeta } from "@/types";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ClassificationFilter, type TClassificationFilter } from "@/components/ProductCategories/CategoryClassification";
 import { getProductCategoryColumns } from "@/components/ProductCategories/productCategoryColumns";
 import { TVendor } from "@/types/user.type";
 import { motion } from "framer-motion";
@@ -57,9 +58,11 @@ interface IProps {
 function SortableRow({
     category,
     children,
+    canDrag,
 }: {
     category: TProductCategoryResponse;
     children: React.ReactNode;
+    canDrag: boolean;
 }) {
     const {
         attributes,
@@ -68,7 +71,8 @@ function SortableRow({
         transform,
         transition,
         isDragging,
-    } = useSortable({ id: category._id });
+    } = useSortable({ id: category._id, disabled: !canDrag });
+    const { t } = useTranslation();
 
     const style = {
         transform: CSS.Transform.toString(transform),
@@ -89,7 +93,9 @@ function SortableRow({
                     type="button"
                     {...attributes}
                     {...listeners}
-                    className="cursor-grab active:cursor-grabbing p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-[#DC3173]"
+                    disabled={!canDrag}
+                    title={canDrag ? undefined : t("arrange_order_filter_note")}
+                    className="cursor-grab active:cursor-grabbing p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-[#DC3173] disabled:cursor-not-allowed disabled:opacity-30"
                 >
                     <GripVertical size={18} />
                 </button>
@@ -102,6 +108,21 @@ function SortableRow({
 const ProductCategories = ({ vendor, categoriesResult }: IProps) => {
     const { t, lang } = useTranslation();
     const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+
+    // Food / Drinks filter, done by the API (`?classification=`). A move is a
+    // place in the whole list, so dragging waits until the filter is off.
+    const typeParam = searchParams.get("classification");
+    const typeFilter: TClassificationFilter = typeParam === "FOOD" || typeParam === "DRINKS" ? typeParam : "ALL";
+    const setTypeFilter = (value: TClassificationFilter) => {
+        const next = new URLSearchParams(searchParams.toString());
+        if (value === "FOOD" || value === "DRINKS") next.set("classification", value);
+        else next.delete("classification");
+        next.delete("page");
+        router.push(`${pathname}${next.size ? `?${next}` : ""}`);
+    };
+    const canDrag = typeFilter === "ALL";
 
     const [modalType, setModalType] = useState("");
     const [selectedCategory, setSelectedCategory] =
@@ -339,6 +360,10 @@ const ProductCategories = ({ vendor, categoriesResult }: IProps) => {
                 }}
             />
 
+            <div className="mt-4">
+                <ClassificationFilter value={typeFilter} onChange={setTypeFilter} />
+            </div>
+
             <div className="bg-white rounded-xl shadow-sm border p-4 my-4">
                 <div className="overflow-x-auto">
                     <DndContext
@@ -378,7 +403,7 @@ const ProductCategories = ({ vendor, categoriesResult }: IProps) => {
                                         </tr>
                                     ) : (
                                         categories.map((category) => (
-                                            <SortableRow key={category._id} category={category}>
+                                            <SortableRow key={category._id} category={category} canDrag={canDrag}>
                                                 {categoryColumns.map((col, i) => (
                                                     <td
                                                         key={i}

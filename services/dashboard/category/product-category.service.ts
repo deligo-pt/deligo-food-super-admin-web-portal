@@ -6,7 +6,7 @@ import { serverRequest } from "@/lib/serverFetch";
 import { TMeta } from "@/types";
 import { TProductCategory } from "@/types/category.type";
 import { catchAsync } from "@/utils/catchAsync";
-import { revalidatePath, revalidateTag, updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 export const addProductCategoryReq = async (
   data: Partial<TProductCategory>,
@@ -117,7 +117,10 @@ export const addAdminProductCategoryReq = async (data: any) => {
   });
 
   if (result.success) {
-    revalidateTag("product-category", {});
+    // `updateTag`, not `revalidateTag`: the latter only marks the list stale,
+    // so the refresh right after saving still showed the old one and the new
+    // category appeared only after a reload (29 Nov 2026).
+    updateTag("product-category");
     revalidatePath(`/admin/vendor/${data?.vendorId}`);
   };
 
@@ -139,7 +142,8 @@ export const updateAdminProductCategoryReq = async (categoryId: string, data: an
   });
 
   if (result.success) {
-    revalidateTag("product-category", {});
+    // Fresh list on the refresh right after saving (see the create above).
+    updateTag("product-category");
     if (data?.vendorId) {
       revalidatePath(`/admin/vendor/${data.vendorId}`);
     }
@@ -167,7 +171,6 @@ export const reOrderProductCategory = async (payload: {
   });
 
   if (result.success) {
-    revalidateTag("product-category", {});
     updateTag("product-category");
     if (payload?.vendorId) {
       revalidatePath(`/admin/vendor/${payload.vendorId}`);

@@ -57,6 +57,7 @@ import { getAllTaxes } from "@/services/dashboard/tax/tax.service";
 import { getAllAddOnsGroup, updateProduct, updateProductPriceStock } from "@/services/dashboard/product/product.service";
 import { uploadImagesReq } from "@/services/upload/upload.service";
 import { queryStringFormatter } from "@/utils/formatter";
+import { applyKind, useCategoryKind } from "@/components/Dashboard/Vendors/AddProduct/useCategoryKind";
 
 type FormData = z.infer<typeof productValidation>;
 
@@ -277,6 +278,9 @@ export function EditProductForm({
             control: form.control,
             name: [`name.${lang}`, "price", "discount", "discountType", "taxId", "addonGroups", "variations"],
         });
+
+    // Food / Drinks from the main category fills VAT and SDR, only when the category is changed here: opening the product keeps what it has.
+    const categoryKind = useCategoryKind(form, productCategoriesData, taxesData);
 
     const addAddon = (id: string) => {
         if (!form?.getValues("addonGroups")?.includes(id)) {
@@ -810,6 +814,8 @@ export function EditProductForm({
                                         watchVariations={watchVariations}
                                         watchTaxId={watchTaxId}
                                         watchDiscountType={watchDiscountType}
+                                        categoryKind={categoryKind}
+                                        onApplyKind={() => categoryKind && applyKind(form, categoryKind, taxesData)}
                                     />
                                 )}
                                 {/* Stock Tab */}

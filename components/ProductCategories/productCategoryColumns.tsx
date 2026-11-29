@@ -4,6 +4,7 @@ import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.share
 import { CircleCheckBig, Cog, ListIcon, Edit, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { ClassificationBadge, ClassificationInfo } from "./CategoryClassification";
 
 type TFunction = (key: string) => string;
 
@@ -44,6 +45,15 @@ export function getProductCategoryColumns({
                     </div>
                 );
             },
+        },
+        {
+            header: (
+                <div className="text-[#DC3173] flex gap-1 items-center font-bold text-xs uppercase tracking-wider">
+                    {t("category_type")}
+                    <ClassificationInfo />
+                </div>
+            ),
+            accessor: (category) => <ClassificationBadge value={category.classification} />,
         },
         {
             header: (

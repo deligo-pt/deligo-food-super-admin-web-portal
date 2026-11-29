@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const { KIND_SETTINGS, taxIdForRate, kindOfRate, kindFromProducts } = await import(join(root, "utils/productKind.ts"));
+const { KIND_SETTINGS, taxIdForRate, kindOfRate, kindFromProducts, kindOfClassification } = await import(join(root, "utils/productKind.ts"));
 
 let passed = 0, failed = 0;
 const check = (name, ok, detail) => {
@@ -46,6 +46,10 @@ check("tie → null (vendor picks)", kindFromProducts([p(13), p(23)]) === null);
 check("empty category → null", kindFromProducts([]) === null && kindFromProducts(undefined) === null);
 check("only 6% / 0% products → null", kindFromProducts([p(6), p(0)]) === null);
 check("products without pricing are skipped", kindFromProducts([{}, { pricing: null }, p(23)]) === "DRINK");
+
+console.log("\nKind from a category's classification");
+check("FOOD → FOOD, DRINKS → DRINK", kindOfClassification("FOOD") === "FOOD" && kindOfClassification("DRINKS") === "DRINK");
+check("none / unknown → null", kindOfClassification(null) === null && kindOfClassification(undefined) === null && kindOfClassification("drinks") === null);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

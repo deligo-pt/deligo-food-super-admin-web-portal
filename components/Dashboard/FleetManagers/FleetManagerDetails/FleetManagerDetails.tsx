@@ -38,9 +38,13 @@ import { TMeta } from "@/types";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import { resendOtpReq } from "@/services/auth/otp.service";
 import VerifyOtpModal from "@/components/Modals/VerifyOtpModal";
+import ContactNumberVerify from "@/components/common/ContactNumberVerify";
+import { formatPtPhone } from "@/utils/ptPhone";
 import { DocumentViewer } from "@/components/common/DocumentViewer";
 
 interface IProps {
+  /** May this admin verify a landline (plan.md Phase 5). */
+  canVerifyPhone?: boolean;
   agentData: {
     meta: TMeta;
     data: {
@@ -51,7 +55,7 @@ interface IProps {
   }
 }
 
-export default function FleetManagerDetails({ agentData }: IProps) {
+export default function FleetManagerDetails({ agentData, canVerifyPhone = false }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { meta, data } = agentData;
@@ -201,7 +205,7 @@ export default function FleetManagerDetails({ agentData }: IProps) {
               </h1>
               <p className="opacity-90">{data?.existingFleetManager?.email}</p>
               {data?.existingFleetManager?.contactNumber && (
-                <p className="opacity-90">{data?.existingFleetManager?.contactNumber}</p>
+                <p className="opacity-90">{formatPtPhone(data?.existingFleetManager?.contactNumber)}</p>
               )}
             </div>
           </div>
@@ -244,10 +248,14 @@ export default function FleetManagerDetails({ agentData }: IProps) {
                 <p className="text-sm text-gray-500">{t("email")}</p>
                 <p className="font-medium">{data?.existingFleetManager?.email}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-500">{t("contact_number")}</p>
-                <p className="font-medium">{data?.existingFleetManager?.contactNumber || "N/A"}</p>
-              </div>
+              <ContactNumberVerify
+                owner="fleetManager"
+                userId={data?.existingFleetManager?.userId}
+                number={data?.existingFleetManager?.contactNumber}
+                verified={data?.existingFleetManager?.isContactNumberVerified}
+                name={data?.existingFleetManager?.businessDetails?.businessName || [data?.existingFleetManager?.name?.firstName, data?.existingFleetManager?.name?.lastName].filter(Boolean).join(" ")}
+                canVerify={canVerifyPhone}
+              />
               <div>
                 <p className="text-sm text-gray-500">{t("email_verified")}</p>
                 <p className={`px-2 py-0.5 w-9 rounded text-sm font-medium ${data?.existingFleetManager?.isEmailVerified

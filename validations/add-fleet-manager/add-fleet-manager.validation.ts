@@ -1,4 +1,4 @@
-import parsePhoneNumberFromString from "libphonenumber-js";
+import { isAllowedVendorPhone, normalizePtPhone, ptNationalDigits } from "@/utils/ptPhone";
 import { z } from "zod";
 
 export const addFleetManagerValidation = z
@@ -17,16 +17,12 @@ export const addFleetManagerValidation = z
 
     // prefixPhoneNumber: z.string(),
 
-    phoneNumber: z.string()
-      .min(10, "Phone number is required")
-      .refine((val) => {
-        try {
-          const phone = parsePhoneNumberFromString(val);
-          return phone?.isValid() ?? false;
-        } catch {
-          return false;
-        }
-      }, "Invalid phone number for the selected country"),
+    // Whole number, `+351` and 9 digits. A vendor, branch or fleet manager may
+    // use a PT mobile (91/92/93/96) or a PT landline (21–29) (29 Nov 2026).
+    phoneNumber: z
+      .string()
+      .refine((val) => ptNationalDigits(val) !== "" && normalizePtPhone(val) !== "+351", "phone_required")
+      .refine((val) => !ptNationalDigits(val) || isAllowedVendorPhone(val), "phone_invalid_pt"),
 
     businessName: z
       .string()

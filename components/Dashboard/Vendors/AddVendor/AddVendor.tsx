@@ -70,8 +70,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { PhoneInput } from "react-international-phone";
-import "react-international-phone/style.css";
+import PtPhoneInput from "@/components/common/PtPhoneInput";
+import { phoneServerError } from "@/utils/ptPhone";
 import { toast } from "sonner";
 import z from "zod";
 
@@ -283,7 +283,8 @@ export default function AddVendor({
   useEffect(() => {
     const currentPhone = form.getValues("phoneNumber");
     if (!currentPhone) {
-      form.setValue("phoneNumber", "+351", { shouldValidate: true });
+      // Prefill only: checked on Save, not before anyone has typed.
+      form.setValue("phoneNumber", "+351", { shouldValidate: false });
     }
   }, [form]);
 
@@ -474,6 +475,16 @@ export default function AddVendor({
           { id: toastId }
         );
         scrollToSection(5);
+        return;
+      }
+
+      // The phone was refused (in use, change in progress, bad format): show
+      // it under the phone field and go there, not only in a toast.
+      const phoneError = phoneServerError(updatedResult);
+      if (phoneError) {
+        form.setError("phoneNumber", { type: "server", message: phoneError });
+        scrollToSection(0);
+        toast.error(t(phoneError), { id: toastId });
         return;
       }
 
@@ -900,47 +911,21 @@ export default function AddVendor({
                             )}
                           />
                           <Label className="mb-2">
-                            {t("phone_number")}{" "}
+                            {t("phone_mobile")}{" "}
                             <span className="text-[#DC3173]">*</span>
                           </Label>
                           <FormField
                             control={form.control}
                             name="phoneNumber"
-                            render={({ field }) => (
+                            render={({ field, fieldState }) => (
                               <FormItem>
                                 <FormControl>
-                                  <PhoneInput
-                                    defaultCountry="pt"
+                                  <PtPhoneInput
+                                    name={field.name}
                                     value={field.value || ""}
-                                    onChange={(phone) => field.onChange(phone)}
-                                    forceDialCode
-                                    disableDialCodePrefill={false}
-                                    className="w-full flex"
-                                    inputStyle={{
-                                      width: "100%",
-                                      height: "46px",
-                                      fontSize: "14px",
-                                      color: "#374151",
-                                      borderRadius: "0.5rem",
-                                      border: "1px solid #D1D5DB",
-                                      outline: "none",
-                                      paddingLeft: "52px",
-                                    }}
-                                    countrySelectorStyleProps={{
-                                      buttonStyle: {
-                                        position: "absolute",
-                                        left: "1px",
-                                        top: "1px",
-                                        bottom: "1px",
-                                        border: "none",
-                                        backgroundColor: "transparent",
-                                        height: "44px",
-                                        padding: "0 12px",
-                                        borderTopLeftRadius: "0.5rem",
-                                        borderBottomLeftRadius: "0.5rem",
-                                      },
-                                    }}
-                                    inputClassName="focus-visible:ring-2 focus-visible:ring-[#D1D5DB] focus-visible:border-[#D1D5DB]"
+                                    onChange={field.onChange}
+                                    onBlur={field.onBlur}
+                                    invalid={!!fieldState.error}
                                   />
                                 </FormControl>
                                 <FormMessage />

@@ -58,6 +58,7 @@ import {
 } from "@/utils/productFormErrors";
 import { useVendorTopbarTitle } from "@/hooks/useVendorTopbarTitle";
 import { invalidateProductsCache } from "@/hooks/use-progressive-products";
+import { applyKind, useCategoryKind } from "@/components/Dashboard/Vendors/AddProduct/useCategoryKind";
 
 type FormData = z.infer<typeof productValidation>;
 
@@ -213,8 +214,9 @@ export function AddProductToVendor({
             name: [`name.${lang}`, "price", "discount", "discountType", "taxId", "addonGroups", "variations"],
         });
 
-    // Food | Drinks (VAT + SDR from the category) is gone for now: the backend
-    // will decide it (28 Nov 2026).
+    // Food / Drinks from the main category fills VAT and SDR (29 Nov 2026).
+    const categoryKind = useCategoryKind(form, productCategories, taxesData);
+
 
     /**
      * A refused save: each problem goes on its field and the form opens the
@@ -589,6 +591,8 @@ export function AddProductToVendor({
                                         watchVariations={watchVariations}
                                         watchTaxId={watchTaxId}
                                         watchDiscountType={watchDiscountType}
+                                        categoryKind={categoryKind}
+                                        onApplyKind={() => categoryKind && applyKind(form, categoryKind, taxesData)}
                                     />
                                 )}
                                 {businessTypeSlug !== "restaurant" && activeTab === 4 && (

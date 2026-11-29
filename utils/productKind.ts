@@ -1,10 +1,10 @@
 /**
- * Food | Drinks (sheet row 75, plan.md §10.3): one click sets a product's VAT
- * and SDR deposit. Food → 13% VAT, no SDR. Drinks → 23% VAT, SDR on.
+ * Food | Drinks (sheet row 75, plan.md §10.3): sets a product's VAT and SDR
+ * deposit. Food → 13% VAT, no SDR. Drinks → 23% VAT, SDR on.
  *
- * Nothing new is stored: categories have no field for it, so the choice is
- * read back from the product's own VAT rate, and Add Item guesses it from the
- * other products already in the chosen category.
+ * Since 29 Nov 2026 a product category carries it (`classification`, "FOOD" |
+ * "DRINKS"): picking the main category fills both in the product forms, and
+ * the vendor can still change them.
  *
  * No React, no network: `pnpm verify:product-kind` runs this under bare Node.
  */
@@ -24,6 +24,13 @@ export function taxIdForRate(taxes: TTaxLike[] | undefined, rate: number): strin
   const matching = (taxes ?? []).filter((tax) => Number(tax.taxRate) === rate && tax.isDeleted !== true);
   const active = matching.find((tax) => tax.isActive !== false);
   return (active ?? matching[0])?._id ?? null;
+}
+
+/** A category's `classification` as a kind; null when it has none yet. */
+export function kindOfClassification(classification: string | null | undefined): TProductKind | null {
+  if (classification === "FOOD") return "FOOD";
+  if (classification === "DRINKS") return "DRINK";
+  return null;
 }
 
 /** Which kind a VAT rate means; null for 0% and 6% (neither). */
