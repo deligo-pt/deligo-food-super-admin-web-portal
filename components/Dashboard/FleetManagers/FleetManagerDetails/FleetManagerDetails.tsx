@@ -3,6 +3,7 @@
 
 import ActionButton from "@/components/AgentOrVendorDetails/AgentOrVendorActionButton";
 import Section from "@/components/AgentOrVendorDetails/AgentOrVendorSection";
+import FleetManagerActivity from "@/components/Dashboard/FleetManagers/FleetManagerDetails/FleetManagerActivity";
 import FleetManagerDetailsDoc, { IFleetDocs } from "@/components/Dashboard/FleetManagers/FleetManagerDetails/FleetManagerDetailsDoc";
 import ApproveOrRejectModal from "@/components/Modals/ApproveOrRejectModal";
 import DeleteModal from "@/components/Modals/DeleteModal";
@@ -12,7 +13,6 @@ import { useTranslation } from "@/hooks/use-translation";
 import { userSoftDeleteReq } from "@/services/auth/delete-user.service";
 import { TDeliveryPartner } from "@/types/delivery-partner.type";
 import { TAgent } from "@/types/user.type";
-import { format } from "date-fns";
 import { motion } from "framer-motion";
 import {
   ArrowLeftCircle,
@@ -374,48 +374,11 @@ export default function FleetManagerDetails({ agentData, canVerifyPhone = false 
             icon={<BriefcaseIcon size={20} />}
             defaultOpen={true}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-gray-500">{t("registered_on")}</p>
-                <p className="font-medium">
-                  {format(data?.existingFleetManager?.createdAt, "do MMM yyyy")}
-                </p>
-              </div>
-              {data?.existingFleetManager?.submittedForApprovalAt && (
-                <div>
-                  <p className="text-sm text-gray-500">{t("submitted_on")}</p>
-                  <p className="font-medium">
-                    {format(data?.existingFleetManager?.submittedForApprovalAt, "do MMM yyyy")}
-                  </p>
-                </div>
-              )}
-              {(data?.existingFleetManager?.status === "APPROVED" ||
-                data?.existingFleetManager?.status === "REJECTED" ||
-                data?.existingFleetManager?.status === "BLOCKED") &&
-                data?.existingFleetManager?.approvedOrRejectedOrBlockedAt && (
-                  <div>
-                    <p className="text-sm text-gray-500">
-                      {data?.existingFleetManager?.status.charAt(0).toUpperCase() +
-                        data?.existingFleetManager?.status.slice(1)}{" "}
-                      On
-                    </p>
-                    <p className="font-medium">
-                      {format(
-                        data?.existingFleetManager?.approvedOrRejectedOrBlockedAt,
-                        "do MMM yyyy",
-                      )}
-                    </p>
-                  </div>
-                )}
-              {data?.existingFleetManager?.lastLoginAt && (
-                <div>
-                  <p className="text-sm text-gray-500">{t("last_logged_on")}</p>
-                  <p className="font-medium">
-                    {format(data?.existingFleetManager?.lastLoginAt, "do MMM yyyy")}
-                  </p>
-                </div>
-              )}
-            </div>
+            <FleetManagerActivity
+              // A new status, after approving or blocking, loads it again.
+              key={`${data?.existingFleetManager?.userId}-${data?.existingFleetManager?.status}`}
+              manager={data?.existingFleetManager as any}
+            />
           </Section>
           <Section
             title={t("documents")}
