@@ -1,73 +1,83 @@
 "use client";
 
-
-import AllFilters from "@/components/Filtering/AllFilters";
+import ReusableTable from "@/components/common/ReusableTable";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import TitleHeader from "@/components/TitleHeader/TitleHeader";
+import { ACTIVITY_ACTIONS, activityLabel } from "@/consts/activity-logs.const";
 import { useTranslation } from "@/hooks/use-translation";
-import { ActivityLogResponse } from "@/types/activity-logs.type";
-import { getSortOptions, SortOptionKey } from "@/utils/sortOptions";
-import { motion } from "framer-motion";
-import { getActivityLogColumns } from "./activityLogsColumns";
-import ReusableTable from "@/components/common/ReusableTable";
-import { TMeta } from "@/types";
+import type { ActivityLogResponse } from "@/types/activity-logs.type";
+import { formatLogTime } from "@/utils/activityLog";
+import { Loader2 } from "lucide-react";
+import { useTransition } from "react";
+import { TypeBadge } from "./ActivityBits";
+import ActivityLogFilters from "./ActivityLogFilters";
+import { getActivityLogColumns, ListRole, LogSummary, ViewLog } from "./activityLogsColumns";
 
-interface IProps {
-    logsData: ActivityLogResponse;
-}
+export default function ActivityLogsPage({ logsData }: { logsData: ActivityLogResponse }) {
+  const { t, lang } = useTranslation();
+  const transition = useTransition();
+  const [isPending] = transition;
 
-const sortFields = ["newest", "oldest", "nameAZ", "nameZA"] as SortOptionKey[];
+  const failed = logsData.success === false;
+  const logs = failed ? [] : logsData.data ?? [];
+  const meta = logsData.meta ?? { page: 1, limit: 10, total: 0, totalPage: 0 };
+  const empty = t(failed ? "alog_load_failed" : "no_logs_found");
 
-export default function ActivityLogsPage({ logsData }: IProps) {
-    const { t } = useTranslation();
-    const sortOptions = getSortOptions(t, sortFields);
+  return (
+    <div className="min-h-screen space-y-5">
+      <TitleHeader title={t("activity_logs")} subtitle={t("track_every_important_action_inside")} />
 
-    const filterOptions = [
-        {
-            label: t("type"),
-            key: "type",
-            placeholder: t("select_type"),
-            type: "select",
-            items: [
-                { label: t("info"), value: "INFO" },
-                { label: t("warning"), value: "WARNING" },
-                { label: t("danger"), value: "DANGER" },
-            ],
-        },
-    ];
+      <ActivityLogFilters transition={transition} />
 
-    const columns = getActivityLogColumns({ t });
-    const logsList = logsData?.data || [];
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-gray-600">
+        <span aria-live="polite">
+          {!failed && t("alog_total").replace("{n}", meta.total.toLocaleString(lang === "pt" ? "pt-PT" : "en-GB"))}
+        </span>
+        <span>{t("alog_time_note")}</span>
+      </div>
 
-    return (
-        <div className="min-h-screen space-y-6">
-            <TitleHeader
-                title={t("activity_logs")}
-                subtitle={t("track_every_important_action_inside")}
-            />
+      <div className="hidden rounded-2xl bg-white p-4 shadow-md lg:block">
+        <ReusableTable
+          data={logs}
+          meta={meta}
+          columns={getActivityLogColumns({ t, lang })}
+          getRowKey={(row) => row._id}
+          emptyMessage={empty}
+          isRefreshing={isPending}
+        />
+      </div>
 
-            <AllFilters sortOptions={sortOptions} filterOptions={filterOptions} />
+      {/* Phones and tablets: the table would need sideways scrolling. */}
+      <div className="relative space-y-3 lg:hidden">
+        {isPending && (
+          <div role="status" className="absolute inset-0 z-10 flex justify-center rounded-xl bg-white/60 pt-16">
+            <Loader2 className="h-6 w-6 animate-spin text-[#DC3173]" />
+            <span className="sr-only">{t("loading")}</span>
+          </div>
+        )}
+        {logs.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-[#DC3173] shadow-sm">{empty}</p>}
+        {logs.map((log) => (
+          <article key={log._id} className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="font-semibold text-gray-900">{activityLabel(ACTIVITY_ACTIONS, log.action, lang)}</h2>
+                <time dateTime={log.createdAt} className="text-sm tabular-nums text-gray-500">
+                  {formatLogTime(log.createdAt, lang).full}
+                </time>
+              </div>
+              <ViewLog log={log} t={t} />
+            </div>
+            <LogSummary log={log} t={t} lang={lang} />
+            <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+              <span className="min-w-0 break-all">{log.userName || t("unknown_user")}</span>
+              <ListRole log={log} lang={lang} />
+              <TypeBadge type={log.type} />
+            </div>
+          </article>
+        ))}
+      </div>
 
-            <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35 }}
-                className="bg-white shadow-md rounded-2xl p-4 md:p-6 mb-2 overflow-x-auto"
-            >
-                <ReusableTable
-                    data={logsList}
-                    meta={logsData?.meta as TMeta}
-                    columns={columns}
-                    getRowKey={(row) => row._id}
-                    emptyMessage={t("no_logs_found")}
-                />
-            </motion.div>
-
-            {!!logsData?.meta?.total && logsData.meta.total > 0 && (
-                <div className="pt-2">
-                    <PaginationComponent totalPages={logsData?.meta?.totalPage || 0} />
-                </div>
-            )}
-        </div>
-    );
+      {meta.total > 0 && <PaginationComponent totalPages={meta.totalPage} transition={transition} />}
+    </div>
+  );
 }

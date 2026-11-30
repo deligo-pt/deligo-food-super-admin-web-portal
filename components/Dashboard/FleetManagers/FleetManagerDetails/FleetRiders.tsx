@@ -11,9 +11,10 @@ import { TMeta } from "@/types";
 interface IProps {
     riders: Partial<TDeliveryPartner>[];
     meta: TMeta;
+    isLoading?: boolean;
 }
 
-export default function FleetRidersTable({ riders, meta }: IProps) {
+export default function FleetRidersTable({ riders, meta, isLoading = false }: IProps) {
     const { t } = useTranslation();
     const router = useRouter();
 
@@ -31,6 +32,7 @@ export default function FleetRidersTable({ riders, meta }: IProps) {
             <ReusableTable
                 data={riders}
                 meta={meta}
+                isRefreshing={isLoading}
                 columns={columns}
                 getRowKey={(row) => row.userId as string}
                 emptyMessage={t("no_riders_registered_yet")}

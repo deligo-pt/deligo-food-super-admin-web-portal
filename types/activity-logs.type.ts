@@ -1,73 +1,70 @@
-import { ActivityActionTypeKey, ActivityEntityTypeKey } from "@/consts/activity-logs.const";
 import { TMeta } from ".";
 
-export type UserRole = 'ADMIN' | "SUPER_ADMIN" | 'VENDOR' | 'CUSTOMER' | "FLEET_MANAGER" | "DELIVERY_PARTNER" | string;
+export type ActivityLogType = "INFO" | "WARNING" | "DANGER" | string;
 
-export type ActivityLogType = 'INFO' | 'WARNING' | 'DANGER' | string;
-
-export const ActivityEntityType = {
-    VENDOR: 'VENDOR',
-    SUB_VENDOR: 'SUB_VENDOR',
-    DELIVERY_PARTNER: 'DELIVERY_PARTNER',
-    FLEET_MANAGER: 'FLEET_MANAGER',
-    ADMIN: 'ADMIN',
-    CUSTOMER: 'CUSTOMER',
-    AUTH_USER: 'AUTH_USER',
-    PRODUCT: 'PRODUCT',
-    PRODUCT_CATEGORY: 'PRODUCT_CATEGORY',
-    BUSINESS_CATEGORY: 'BUSINESS_CATEGORY',
-    CUISINE_CATEGORY: 'CUISINE_CATEGORY',
-    OFFER: 'OFFER',
-    INGREDIENT: 'INGREDIENT',
-    SPONSORSHIP: 'SPONSORSHIP',
-    ORDER: 'ORDER',
-    PAYOUT: 'PAYOUT',
-    PAYMENT_TOKEN: 'PAYMENT_TOKEN',
-    PERMISSION: 'PERMISSION',
-    TAX: 'TAX',
-    ZONE: 'ZONE',
-    GLOBAL_SETTING: 'GLOBAL_SETTING',
-    RESTRICTED_ITEM: 'RESTRICTED_ITEM',
-    AGREEMENT: 'AGREEMENT',
-    SOS: 'SOS',
-    NOTIFICATION: 'NOTIFICATION',
-    SUPPORT_TICKET: 'SUPPORT_TICKET',
-    ADDON_GROUP: 'ADDON_GROUP',
-};
-
-interface TActivityMeta {
-    newStatus?: string;
-    previousPermissions?: string[],
-    newPermissions?: string[];
-    amount?: number;
-    currency?: "EUR";
-    previousStatus?: string;
-    reason?: string;
-    previousDeliveryPartnerId?: string;
-    title?: string;
-    last4?: string;
-    fleetManagerId?: string;
-    isOperational?: boolean;
+export interface IActivityPerson {
+  _id?: string;
+  userId?: string;
+  isDeleted?: boolean;
+  name?: { firstName?: string; lastName?: string };
 }
 
 export interface IActivityLog {
-    _id: string;
-    authUserId: string;
-    userName: string;
-    email: string;
-    role: UserRole;
-    action?: ActivityActionTypeKey;
-    target: string;
-    entityType?: ActivityEntityTypeKey,
-    entityId?: string,
-    type: ActivityLogType;
-    createdAt: string;
-    updatedAt: string;
-    metadata?: TActivityMeta;
+  _id: string;
+  authUserId: string;
+  userName: string;
+  email: string;
+  role: string;
+  action?: string;
+  target: string;
+  entityType?: string;
+  entityId?: string;
+  type: ActivityLogType;
+  createdAt: string;
+  updatedAt: string;
+  metadata?: Record<string, unknown>;
+  /** null when the account no longer exists. */
+  actor?: { _id?: string; userId?: string; profileId?: string; email?: string; role?: string } | null;
+  /** `document` is null when the record no longer exists. */
+  entity?: { type?: string; id?: string; document?: Record<string, unknown> | null } | null;
 }
 
-
 export interface ActivityLogResponse {
-    meta: TMeta;
-    data: IActivityLog[];
+  success?: boolean;
+  meta: TMeta;
+  data: IActivityLog[];
+}
+
+/** One line of a history. Without `log` it comes from the rider's profile. */
+export interface IActivityEvent {
+  key: string;
+  action: string;
+  at: string;
+  by?: { name: string; userId?: string; role?: string };
+  log?: IActivityLog;
+}
+
+/** A value the API doesn't have is undefined, and shown as "Not recorded". */
+export interface IRiderRegistration {
+  name?: string;
+  userId?: string;
+  email?: string;
+  phone?: string;
+  status?: string;
+  registeredAt?: string;
+  how?: "self" | "other";
+  registeredBy?: { name: string; userId?: string; role?: string };
+  submittedAt?: string;
+  approvedAt?: string;
+  approvedBy?: { name: string; userId?: string; role?: string };
+  manager?: { name: string; userId?: string };
+}
+
+export interface IActivityContext {
+  /** false: the history could not be loaded (not the same as having none). */
+  historyLoaded: boolean;
+  truncated: boolean;
+  events: IActivityEvent[];
+  /** null: the profile could not be loaded. undefined: not about a rider. */
+  registration?: IRiderRegistration | null;
 }

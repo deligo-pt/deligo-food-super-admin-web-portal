@@ -1,20 +1,16 @@
-import ActivityLogDetails from '@/components/Dashboard/ActivityLogs/ActivityLogDetails';
-import { getSingleActivityLog } from '@/services/dashboard/activity-logs/activity-logs.service';
-import React from 'react';
+import ActivityLogDetails from "@/components/Dashboard/ActivityLogs/ActivityLogDetails";
+import { getActivityContext, getSingleActivityLog } from "@/services/dashboard/activity-logs/activity-logs.service";
 
 interface IProps {
-    params: Promise<{ id: string }>
+  params: Promise<{ id: string }>;
 }
 
 const ActivityLogDetailsPage = async ({ params }: IProps) => {
-    const { id } = await params;
-    const log = await getSingleActivityLog(id);
+  const { id } = await params;
+  const log = await getSingleActivityLog(id);
+  const context = log ? await getActivityContext(log) : null;
 
-    return (
-        <div>
-            <ActivityLogDetails log={log} />
-        </div>
-    );
+  return <ActivityLogDetails log={log} context={context} />;
 };
 
 export default ActivityLogDetailsPage;

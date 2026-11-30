@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import FleetRidersTable from "./FleetRiders";
 import { TMeta } from "@/types";
@@ -59,6 +59,8 @@ export default function FleetManagerDetails({ agentData, canVerifyPhone = false 
   const { t } = useTranslation();
   const router = useRouter();
   const { meta, data } = agentData;
+  // Changing the riders' page: the table shows its loader meanwhile.
+  const ridersTransition = useTransition();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [approveStatus, setApproveStatus] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -490,11 +492,13 @@ export default function FleetManagerDetails({ agentData, canVerifyPhone = false 
             icon={<BriefcaseIcon size={20} />}
             defaultOpen={true}
           >
-            <FleetRidersTable riders={data?.deliveryPartners || []} meta={meta} />
+            <FleetRidersTable riders={data?.deliveryPartners || []} meta={meta} isLoading={ridersTransition[0]} />
             {!!meta?.total && meta?.total > 0 && (
               <div className="px-6 mt-4">
                 <PaginationComponent
                   totalPages={meta?.totalPage || 0}
+                  keepScroll
+                  transition={ridersTransition}
                 />
               </div>
             )}

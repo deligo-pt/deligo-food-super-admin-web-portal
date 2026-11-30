@@ -19,21 +19,28 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useTransition } from "react";
+import { useTransition, type TransitionStartFunction } from "react";
 
 type PaginationProps = {
   totalPages: number;
   itemsNoArray?: number[];
+  /** For a table far down a page: changing page doesn't jump to the top. */
+  keepScroll?: boolean;
+  /** The page's own `useTransition`, to show a loader while the next page loads. */
+  transition?: [boolean, TransitionStartFunction];
 };
 
 export default function PaginationComponent({
   totalPages,
   itemsNoArray = [10, 20, 50, 100],
+  keepScroll = false,
+  transition,
 }: PaginationProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const ownTransition = useTransition();
+  const [isPending, startTransition] = transition ?? ownTransition;
   const { currentPage, paginationItemsToDisplay } = {
     currentPage: Number(searchParams.get("page") || 1),
     paginationItemsToDisplay: Number(searchParams.get("limit") || 10),
@@ -44,11 +51,17 @@ export default function PaginationComponent({
     totalPages,
   });
 
+  const go = (params: URLSearchParams) => {
+    startTransition(() => {
+      router.push(`?${params.toString()}`, { scroll: !keepScroll });
+    });
+  };
+
   const handlePreviousPage = () => {
     const params = new URLSearchParams(searchParams.toString());
     if (currentPage > 1) {
       params.set("page", `${currentPage - 1}`);
-      router.push(`?${params.toString()}`);
+      go(params);
     }
   };
 
@@ -56,7 +69,7 @@ export default function PaginationComponent({
     const params = new URLSearchParams(searchParams.toString());
     if (currentPage !== totalPages) {
       params.set("page", `${currentPage + 1}`);
-      router.push(`?${params.toString()}`);
+      go(params);
     }
   };
 
@@ -64,15 +77,15 @@ export default function PaginationComponent({
     const params = new URLSearchParams(searchParams.toString());
 
     params.set("page", `${page}`);
-    router.push(`?${params.toString()}`);
+    go(params);
   };
 
   const handleChangeItemsPerPage = (val: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    startTransition(() => {
-      params.set("limit", val);
-      router.push(`?${params.toString()}`);
-    });
+    params.set("limit", val);
+    // The page we are on may not exist with the new size.
+    params.delete("page");
+    go(params);
   };
 
   return (
@@ -89,7 +102,10 @@ export default function PaginationComponent({
         {t("of")} <span className="text-foreground">{totalPages}</span>
       </p>
       <div className="grow my-4 lg:my-0">
-        <Pagination>
+        <Pagination
+          aria-busy={isPending}
+          className={cn("transition-opacity", isPending && "pointer-events-none opacity-60")}
+        >
           <PaginationContent>
             <PaginationItem>
               <PaginationLink
