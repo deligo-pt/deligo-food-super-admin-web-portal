@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslation } from "@/hooks/use-translation"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
 import {
@@ -137,7 +138,11 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : props.children
+  // A schema message may be a translation key (the phone rules' are, 29 Nov
+  // 2026). `t` returns its input when no key matches, so the plain-English
+  // messages everywhere else show exactly as before.
+  const { t } = useTranslation()
+  const body = error ? t(String(error?.message ?? "")) : props.children
 
   if (!body) {
     return null

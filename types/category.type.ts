@@ -27,6 +27,9 @@ export type TBusinessCategoryResponse = {
   updatedAt?: Date;
 };
 
+/** Food or Drinks (backend, 28 Nov 2026). Older categories have none yet. */
+export type TCategoryClassification = "FOOD" | "DRINKS";
+
 export type TProductCategory = {
   _id: string;
   name: {
@@ -38,6 +41,7 @@ export type TProductCategory = {
   image?: string;
   icon?: string;
   businessCategoryId: string;
+  classification?: TCategoryClassification | null;
   isActive: boolean;
   isDeleted: boolean;
   createdAt?: Date;
@@ -60,6 +64,7 @@ export type TProductCategoryResponse = {
       pt: string;
     }
   },
+  classification?: TCategoryClassification | null;
   isActive: boolean;
   isDeleted: boolean;
   createdAt?: Date;

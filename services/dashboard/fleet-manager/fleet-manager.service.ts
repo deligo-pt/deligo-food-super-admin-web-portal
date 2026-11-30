@@ -41,9 +41,18 @@ export const getAllFleetManagersReq = async (
   };
 };
 
-export const getSingleFleetManagerReq = async (id: string) => {
+/** `page` and `limit` are for the fleet manager's riders, which come with it. */
+export const getSingleFleetManagerReq = async (
+  id: string,
+  queries: Record<string, string | undefined> = {},
+) => {
+  const params = {
+    limit: Number(queries.limit) || 10,
+    page: Number(queries.page) || 1,
+  };
+
   const result = await catchAsync<TAgent>(async () => {
-    return await serverRequest.get(`/fleet-managers/${id}`);
+    return await serverRequest.get(`/fleet-managers/${id}`, { params });
   });
 
   return result;

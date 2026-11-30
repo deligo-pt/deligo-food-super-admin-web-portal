@@ -10,6 +10,7 @@ import {
     TableHeader,
     TableRow,
 } from "../ui/table";
+import { useTranslation } from "@/hooks/use-translation";
 import { TMeta } from "@/types";
 
 export interface Column<T> {
@@ -37,6 +38,7 @@ function ReusableTable<T>({
     isRefreshing = false,
     showSerial = true,
 }: TableProps<T>) {
+    const { t } = useTranslation();
     const serialStart = (meta?.page - 1) * meta?.limit + 1;
 
     return (
@@ -44,9 +46,9 @@ function ReusableTable<T>({
             {/* refreshing overlay */}
             {isRefreshing && (
                 <div className="absolute inset-0 bg-background/50 backdrop-blur-[2px] flex items-center justify-center z-10 rounded-lg">
-                    <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                        <p className="text-sm text-muted-foreground">Refreshing...</p>
+                    <div role="status" className="flex flex-col items-center gap-2">
+                        <Loader2 className="h-6 w-6 animate-spin text-[#DC3173]" />
+                        <p className="text-sm text-muted-foreground">{t("loading")}</p>
                     </div>
                 </div>
             )}

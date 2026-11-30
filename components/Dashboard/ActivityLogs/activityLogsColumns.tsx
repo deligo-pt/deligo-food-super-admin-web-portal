@@ -1,136 +1,101 @@
-
-import { Column } from "@/components/common/ReusableTable";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { IActivityLog, ActivityLogType } from "@/types/activity-logs.type";
-import { Activity, Eye, Info, ShieldCheck, User } from "lucide-react";
+import type { Column } from "@/components/common/ReusableTable";
+import { ACTIVITY_ACTIONS, ACTIVITY_ROLES, activityLabel, type Lang } from "@/consts/activity-logs.const";
+import type { IActivityLog } from "@/types/activity-logs.type";
+import { activityDetail, activityReason, activitySubject, formatLogTime } from "@/utils/activityLog";
+import { Activity, Clock, Eye, FileText, Info, User } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { IdText, RoleBadge, TypeBadge } from "./ActivityBits";
 
-type TFunction = (key: string) => string;
-
-interface GetActivityLogColumnsParams {
-    t: TFunction;
+interface Params {
+  t: (key: string) => string;
+  lang: Lang;
 }
 
-const renderTypeBadge = (type: ActivityLogType) => {
-    switch (type) {
-        case "INFO":
-            return (
-                <Badge
-                    variant="secondary"
-                    className="bg-blue-50 text-blue-600 border-blue-200"
-                >
-                    INFO
-                </Badge>
-            );
-        case "WARNING":
-            return (
-                <Badge
-                    variant="outline"
-                    className="bg-amber-50 text-amber-600 border-amber-200"
-                >
-                    WARNING
-                </Badge>
-            );
-        case "DANGER":
-            return (
-                <Badge
-                    variant="destructive"
-                    className="bg-red-50 text-red-600 border-red-200"
-                >
-                    DANGER
-                </Badge>
-            );
-        default:
-            return <Badge variant="outline">{type}</Badge>;
-    }
-};
+const header = (icon: ReactNode, label: string) => (
+  <div className="flex items-center gap-2 font-medium text-[#DC3173]">{icon}<span>{label}</span></div>
+);
 
-const getInitials = (name?: string) => {
-    if (!name) return "U";
-    return name.trim().split(" ")[0]?.charAt(0).toUpperCase() || "U";
-};
+/** What it was about, then where it went, then why. */
+export function LogSummary({ log, t, lang }: Params & { log: IActivityLog }) {
+  const subject = activitySubject(log, lang, false);
+  // "Account approved" already says "Approved".
+  const repeats = log.metadata?.newStatus && !log.metadata.previousStatus && /^USER_(APPROVED|REJECTED|BLOCKED)$/.test(log.action ?? "");
+  const detail = repeats ? "" : activityDetail(log, t, lang, false);
+  const reason = activityReason(log);
+  return (
+    <div className="min-w-0 whitespace-normal break-words text-sm">
+      <p className="font-medium text-gray-900"><IdText text={subject} /></p>
+      {detail && detail !== subject && <p className="text-gray-600"><IdText text={detail} /></p>}
+      {reason && <p className="line-clamp-2 text-xs text-gray-500">{t("alog_reason")}: {reason}</p>}
+    </div>
+  );
+}
 
-export function getActivityLogColumns({
-    t,
-}: GetActivityLogColumnsParams): Column<IActivityLog>[] {
-    return [
-        {
-            header: (
-                <div className="flex items-center gap-2 text-[#DC3173] font-medium">
-                    <User size={16} />
-                    <span>{t("user")}</span>
-                </div>
-            ),
-            accessor: (log) => (
-                <div className="flex items-center gap-3 whitespace-nowrap">
-                    <div className="w-9 h-9 rounded-full bg-[#DC3173]/10 text-[#DC3173] flex items-center justify-center font-semibold text-sm shrink-0">
-                        {getInitials(log.userName)}
-                    </div>
-                    <div>
-                        <div className="font-medium text-gray-900 text-sm">
-                            {log.userName || t("unknown_user")}
-                        </div>
-                        <div className="text-xs text-gray-400">{log.email}</div>
-                    </div>
-                </div>
-            ),
-        },
-        {
-            header: (
-                <div className="flex items-center gap-2 text-[#DC3173] font-medium">
-                    <ShieldCheck size={16} />
-                    <span>{t("role")}</span>
-                </div>
-            ),
-            accessor: (log) => (
-                <span className="text-xs font-semibold tracking-wider text-gray-600 bg-gray-100 px-2.5 py-1 rounded-md uppercase">
-                    {log.role || "N/A"}
-                </span>
-            ),
-        },
-        {
-            header: (
-                <div className="flex items-center gap-2 text-[#DC3173] font-medium">
-                    <Activity size={16} />
-                    <span>{t("action")}</span>
-                </div>
-            ),
-            accessor: (log) => (
-                <span className="whitespace-nowrap font-medium text-gray-700 text-sm">
-                    {log.action}
-                </span>
-            ),
-        },
-        {
-            header: (
-                <div className="flex items-center justify-center gap-2 text-[#DC3173] font-medium">
-                    <Info size={16} />
-                    <span>{t("type")}</span>
-                </div>
-            ),
-            className: "text-center",
-            accessor: (log) => renderTypeBadge(log.type),
-        },
-        {
-            header: (
-                <div className="text-[#DC3173] font-medium text-right pr-6">
-                    {t("actions")}
-                </div>
-            ),
-            className: "text-right pr-6",
-            accessor: (log) => (
-                <Link href={`/admin/activity-logs/${log._id}`}>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-gray-500 hover:text-[#DC3173] hover:bg-[#DC3173]/10 rounded-full"
-                        title={t("view_details")}
-                    >
-                        <Eye size={18} />
-                    </Button>
-                </Link>
-            ),
-        },
-    ];
+/** The role, unless the name already says it ("Super Admin"). */
+export function ListRole({ log, lang }: { log: IActivityLog; lang: Lang }) {
+  return activityLabel(ACTIVITY_ROLES, log.role, lang) === log.userName ? null : <RoleBadge role={log.role} />;
+}
+
+export function ViewLog({ log, t }: { log: IActivityLog; t: Params["t"] }) {
+  return (
+    <Link
+      // The API allows 100 requests a minute: ten logs must not be loaded ahead.
+      prefetch={false}
+      href={`/admin/activity-logs/${log._id}`}
+      title={t("view_details")}
+      aria-label={t("view_details")}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-[#DC3173]/10 hover:text-[#DC3173]"
+    >
+      <Eye size={18} />
+    </Link>
+  );
+}
+
+export function getActivityLogColumns({ t, lang }: Params): Column<IActivityLog>[] {
+  return [
+    {
+      header: header(<Clock size={16} />, t("alog_when")),
+      accessor: (log) => {
+        const { date, time } = formatLogTime(log.createdAt, lang);
+        return (
+          <time dateTime={log.createdAt} className="block whitespace-nowrap text-sm">
+            <span className="block font-medium text-gray-900">{date}</span>
+            <span className="tabular-nums text-gray-500">{time}</span>
+          </time>
+        );
+      },
+    },
+    {
+      header: header(<User size={16} />, t("alog_who")),
+      accessor: (log) => (
+        <div className="max-w-56 space-y-1 whitespace-normal break-words text-sm">
+          <p className="font-medium text-gray-900">{log.userName || t("unknown_user")}</p>
+          {log.email !== log.userName && <p className="text-xs text-gray-500">{log.email}</p>}
+          <ListRole log={log} lang={lang} />
+        </div>
+      ),
+    },
+    {
+      header: header(<Activity size={16} />, t("alog_what")),
+      accessor: (log) => (
+        <span className="block min-w-40 max-w-60 whitespace-normal text-sm font-medium text-gray-900">
+          {activityLabel(ACTIVITY_ACTIONS, log.action, lang)}
+        </span>
+      ),
+    },
+    {
+      header: header(<FileText size={16} />, t("alog_details")),
+      accessor: (log) => <div className="min-w-56 max-w-md"><LogSummary log={log} t={t} lang={lang} /></div>,
+    },
+    {
+      header: header(<Info size={16} />, t("type")),
+      accessor: (log) => <TypeBadge type={log.type} />,
+    },
+    {
+      header: <span className="font-medium text-[#DC3173]">{t("actions")}</span>,
+      className: "text-right",
+      accessor: (log) => <ViewLog log={log} t={t} />,
+    },
+  ];
 }

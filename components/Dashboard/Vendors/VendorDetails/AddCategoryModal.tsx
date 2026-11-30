@@ -33,6 +33,7 @@ import {
     updateAdminProductCategoryReq
 } from "@/services/dashboard/category/product-category.service";
 import { TProductCategoryResponse } from "@/types/category.type";
+import { ClassificationChoice } from "@/components/ProductCategories/CategoryClassification";
 
 interface AddCategoryModalProps {
     isOpen: boolean;
@@ -61,7 +62,7 @@ export default function AddCategoryModal({
             name: { en: "", pt: "" },
             isActive: true,
             currentLang: lang,
-        },
+        } as Partial<FormData>,
     });
 
     // Prefill or reset form values when modal opens/closes or initialData changes
@@ -73,14 +74,16 @@ export default function AddCategoryModal({
                     pt: initialData.name?.pt || "",
                 },
                 isActive: initialData.isActive ?? true,
+                // Older categories have none: the admin must pick one to save.
+                classification: initialData.classification ?? undefined,
                 currentLang: lang,
-            });
+            } as Partial<FormData>);
         } else {
             form.reset({
                 name: { en: "", pt: "" },
                 isActive: true,
                 currentLang: lang,
-            });
+            } as Partial<FormData>);
         }
     }, [initialData, lang, form, isOpen]);
 
@@ -105,8 +108,10 @@ export default function AddCategoryModal({
                 // Check if isActive changed
                 const isActiveChanged = data.isActive !== initialData.isActive;
 
+                const isClassificationChanged = data.classification !== initialData.classification;
+
                 // Nothing changed
-                if (!isNameChanged && !isActiveChanged) {
+                if (!isNameChanged && !isActiveChanged && !isClassificationChanged) {
                     toast.info("No changes detected", { id: toastId });
                     onClose();
                     return;
@@ -131,6 +136,10 @@ export default function AddCategoryModal({
                     payload.isActive = data.isActive;
                 }
 
+                if (isClassificationChanged) {
+                    payload.classification = data.classification;
+                }
+
                 result = await updateAdminProductCategoryReq(initialData._id, payload);
             }
 
@@ -148,6 +157,7 @@ export default function AddCategoryModal({
                     vendorId,
                     name: translated.name,
                     isActive: data.isActive,
+                    classification: data.classification,
                 };
 
                 result = await addAdminProductCategoryReq(payload);
@@ -255,6 +265,19 @@ export default function AddCategoryModal({
                                     )}
                                 />
                             )}
+
+                            <FormField
+                                control={form.control}
+                                name="classification"
+                                render={({ field, fieldState }) => (
+                                    <ClassificationChoice
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        error={!!fieldState.error}
+                                        missing={isEditMode && !initialData?.classification}
+                                    />
+                                )}
+                            />
 
                             <div>
                                 <div className="flex items-center mb-2 text-sm font-medium text-gray-700">

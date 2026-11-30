@@ -3,6 +3,7 @@
 
 import ActionButton from "@/components/AgentOrVendorDetails/AgentOrVendorActionButton";
 import Section from "@/components/AgentOrVendorDetails/AgentOrVendorSection";
+import FleetManagerActivity from "@/components/Dashboard/FleetManagers/FleetManagerDetails/FleetManagerActivity";
 import FleetManagerDetailsDoc, { IFleetDocs } from "@/components/Dashboard/FleetManagers/FleetManagerDetails/FleetManagerDetailsDoc";
 import ApproveOrRejectModal from "@/components/Modals/ApproveOrRejectModal";
 import DeleteModal from "@/components/Modals/DeleteModal";
@@ -12,7 +13,6 @@ import { useTranslation } from "@/hooks/use-translation";
 import { userSoftDeleteReq } from "@/services/auth/delete-user.service";
 import { TDeliveryPartner } from "@/types/delivery-partner.type";
 import { TAgent } from "@/types/user.type";
-import { format } from "date-fns";
 import { motion } from "framer-motion";
 import {
   ArrowLeftCircle,
@@ -31,16 +31,20 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import FleetRidersTable from "./FleetRiders";
 import { TMeta } from "@/types";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import { resendOtpReq } from "@/services/auth/otp.service";
 import VerifyOtpModal from "@/components/Modals/VerifyOtpModal";
+import ContactNumberVerify from "@/components/common/ContactNumberVerify";
+import { formatPtPhone } from "@/utils/ptPhone";
 import { DocumentViewer } from "@/components/common/DocumentViewer";
 
 interface IProps {
+  /** May this admin verify a landline (plan.md Phase 5). */
+  canVerifyPhone?: boolean;
   agentData: {
     meta: TMeta;
     data: {
@@ -51,10 +55,12 @@ interface IProps {
   }
 }
 
-export default function FleetManagerDetails({ agentData }: IProps) {
+export default function FleetManagerDetails({ agentData, canVerifyPhone = false }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { meta, data } = agentData;
+  // Changing the riders' page: the table shows its loader meanwhile.
+  const ridersTransition = useTransition();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [approveStatus, setApproveStatus] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -201,7 +207,7 @@ export default function FleetManagerDetails({ agentData }: IProps) {
               </h1>
               <p className="opacity-90">{data?.existingFleetManager?.email}</p>
               {data?.existingFleetManager?.contactNumber && (
-                <p className="opacity-90">{data?.existingFleetManager?.contactNumber}</p>
+                <p className="opacity-90">{formatPtPhone(data?.existingFleetManager?.contactNumber)}</p>
               )}
             </div>
           </div>
@@ -244,10 +250,14 @@ export default function FleetManagerDetails({ agentData }: IProps) {
                 <p className="text-sm text-gray-500">{t("email")}</p>
                 <p className="font-medium">{data?.existingFleetManager?.email}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-500">{t("contact_number")}</p>
-                <p className="font-medium">{data?.existingFleetManager?.contactNumber || "N/A"}</p>
-              </div>
+              <ContactNumberVerify
+                owner="fleetManager"
+                userId={data?.existingFleetManager?.userId}
+                number={data?.existingFleetManager?.contactNumber}
+                verified={data?.existingFleetManager?.isContactNumberVerified}
+                name={data?.existingFleetManager?.businessDetails?.businessName || [data?.existingFleetManager?.name?.firstName, data?.existingFleetManager?.name?.lastName].filter(Boolean).join(" ")}
+                canVerify={canVerifyPhone}
+              />
               <div>
                 <p className="text-sm text-gray-500">{t("email_verified")}</p>
                 <p className={`px-2 py-0.5 w-9 rounded text-sm font-medium ${data?.existingFleetManager?.isEmailVerified
@@ -364,48 +374,11 @@ export default function FleetManagerDetails({ agentData }: IProps) {
             icon={<BriefcaseIcon size={20} />}
             defaultOpen={true}
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-gray-500">{t("registered_on")}</p>
-                <p className="font-medium">
-                  {format(data?.existingFleetManager?.createdAt, "do MMM yyyy")}
-                </p>
-              </div>
-              {data?.existingFleetManager?.submittedForApprovalAt && (
-                <div>
-                  <p className="text-sm text-gray-500">{t("submitted_on")}</p>
-                  <p className="font-medium">
-                    {format(data?.existingFleetManager?.submittedForApprovalAt, "do MMM yyyy")}
-                  </p>
-                </div>
-              )}
-              {(data?.existingFleetManager?.status === "APPROVED" ||
-                data?.existingFleetManager?.status === "REJECTED" ||
-                data?.existingFleetManager?.status === "BLOCKED") &&
-                data?.existingFleetManager?.approvedOrRejectedOrBlockedAt && (
-                  <div>
-                    <p className="text-sm text-gray-500">
-                      {data?.existingFleetManager?.status.charAt(0).toUpperCase() +
-                        data?.existingFleetManager?.status.slice(1)}{" "}
-                      On
-                    </p>
-                    <p className="font-medium">
-                      {format(
-                        data?.existingFleetManager?.approvedOrRejectedOrBlockedAt,
-                        "do MMM yyyy",
-                      )}
-                    </p>
-                  </div>
-                )}
-              {data?.existingFleetManager?.lastLoginAt && (
-                <div>
-                  <p className="text-sm text-gray-500">{t("last_logged_on")}</p>
-                  <p className="font-medium">
-                    {format(data?.existingFleetManager?.lastLoginAt, "do MMM yyyy")}
-                  </p>
-                </div>
-              )}
-            </div>
+            <FleetManagerActivity
+              // A new status, after approving or blocking, loads it again.
+              key={`${data?.existingFleetManager?.userId}-${data?.existingFleetManager?.status}`}
+              manager={data?.existingFleetManager as any}
+            />
           </Section>
           <Section
             title={t("documents")}
@@ -482,11 +455,13 @@ export default function FleetManagerDetails({ agentData }: IProps) {
             icon={<BriefcaseIcon size={20} />}
             defaultOpen={true}
           >
-            <FleetRidersTable riders={data?.deliveryPartners || []} meta={meta} />
+            <FleetRidersTable riders={data?.deliveryPartners || []} meta={meta} isLoading={ridersTransition[0]} />
             {!!meta?.total && meta?.total > 0 && (
               <div className="px-6 mt-4">
                 <PaginationComponent
                   totalPages={meta?.totalPage || 0}
+                  keepScroll
+                  transition={ridersTransition}
                 />
               </div>
             )}

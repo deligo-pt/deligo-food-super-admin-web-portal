@@ -10,6 +10,8 @@ import VendorDetailsDoc, {
 import ApproveOrRejectModal from "@/components/Modals/ApproveOrRejectModal";
 import DeleteModal from "@/components/Modals/DeleteModal";
 import VerifyOtpModal from "@/components/Modals/VerifyOtpModal";
+import ContactNumberVerify from "@/components/common/ContactNumberVerify";
+import { formatPtPhone } from "@/utils/ptPhone";
 import { Button } from "@/components/ui/button";
 import { USER_ROLE, USER_STATUS } from "@/consts/user.const";
 import { useTranslation } from "@/hooks/use-translation";
@@ -50,6 +52,8 @@ import { useVendorTopbarTitle } from "@/hooks/useVendorTopbarTitle";
 
 interface IProps {
   vendor: TVendor;
+  /** May this admin verify a landline (plan.md Phase 5). */
+  canVerifyPhone?: boolean;
   branchesResult: {
     data: TVendor[];
     meta: TMeta;
@@ -133,7 +137,7 @@ function getScheduleRows(
   });
 }
 
-export default function VendorDetails({ vendor, branchesResult }: IProps) {
+export default function VendorDetails({ vendor, branchesResult, canVerifyPhone = false }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -314,7 +318,7 @@ export default function VendorDetails({ vendor, branchesResult }: IProps) {
               </h1>
               <p className="opacity-90">{vendor?.email}</p>
               {vendor?.contactNumber && (
-                <p className="opacity-90">{vendor?.contactNumber}</p>
+                <p className="opacity-90">{formatPtPhone(vendor?.contactNumber)}</p>
               )}
             </div>
           </div>
@@ -399,12 +403,14 @@ export default function VendorDetails({ vendor, branchesResult }: IProps) {
                 <p className="text-sm text-gray-500">{t("email")}</p>
                 <p className="font-medium">{vendor?.email}</p>
               </div>
-              <div>
-                <p className="text-sm text-gray-500">{t("contact_number")}</p>
-                <p className="font-medium">
-                  {vendor?.contactNumber || "N/A"}
-                </p>
-              </div>
+              <ContactNumberVerify
+                owner="vendor"
+                userId={vendor?.userId}
+                number={vendor?.contactNumber}
+                verified={vendor?.isContactNumberVerified}
+                name={vendor?.businessDetails?.businessName || [vendor?.name?.firstName, vendor?.name?.lastName].filter(Boolean).join(" ")}
+                canVerify={canVerifyPhone}
+              />
               <div>
                 <p className="text-sm text-gray-500">{t("email_verified")}</p>
                 <p
