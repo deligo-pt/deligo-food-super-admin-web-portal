@@ -14,6 +14,7 @@ import ContactNumberVerify from "@/components/common/ContactNumberVerify";
 import { formatPtPhone } from "@/utils/ptPhone";
 import { Button } from "@/components/ui/button";
 import { USER_ROLE, USER_STATUS } from "@/consts/user.const";
+import UserPoints from "@/components/UserPoints/UserPoints";
 import { useTranslation } from "@/hooks/use-translation";
 import { userSoftDeleteReq } from "@/services/auth/delete-user.service";
 import { resendOtpReq } from "@/services/auth/otp.service";
@@ -37,6 +38,7 @@ import {
   TrashIcon,
   UserIcon,
   XIcon,
+  Gift,
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -423,6 +425,10 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
                 </p>
               </div>
             </div>
+          </AgentOrVendorSection>
+
+          <AgentOrVendorSection title={t("upts_title")} icon={<Gift size={20} />} defaultOpen>
+            <UserPoints user={vendor} role="Vendor" />
           </AgentOrVendorSection>
 
           <AgentOrVendorSection

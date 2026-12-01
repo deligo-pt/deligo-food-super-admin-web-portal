@@ -7,7 +7,7 @@ import {
     FormLabel,
     FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import PriceInput from "@/components/common/PriceInput";
 import {
     Select,
     SelectContent,
@@ -71,7 +71,7 @@ const PricingForm = ({
     watchVariations,
     watchPrice,
     watchDiscountType,
-    watchDiscount,
+    watchDiscount: discountValue,
     watchTaxId,
     taxesData,
     categoryKind = null,
@@ -82,6 +82,8 @@ const PricingForm = ({
     const selectedTax = taxesData?.find((tax) => tax._id === watchTaxId);
 
     const inputPrice = watchPrice || 0;
+    // NaN while what is typed is not a number.
+    const watchDiscount = discountValue || 0;
     const taxRate =
         taxesData?.find((tax) => tax._id === watchTaxId)?.taxRate || 0;
 
@@ -163,14 +165,10 @@ const PricingForm = ({
                                     {t("price_E")}
                                 </FormLabel>
                                 <FormControl>
-                                    <Input
+                                    <PriceInput
                                         {...field}
-                                        type="number"
-                                        min={0}
-                                        value={String(field.value)}
-                                        onChange={(e) =>
-                                            field.onChange(Number(e.target.value))
-                                        }
+                                        onValueChange={field.onChange}
+                                        placeholder="0.00"
                                         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-0 focus:border-[#DC3173] outline-none h-10"
                                     />
                                 </FormControl>
@@ -224,18 +222,11 @@ const PricingForm = ({
                                     : "(€)"}
                             </FormLabel>
                             <FormControl>
-                                <Input
+                                <PriceInput
                                     {...field}
-                                    type="number"
-                                    min={0}
-                                    max={
-                                        watchDiscountType === "PERCENTAGE"
-                                            ? 100
-                                            : watchPrice || undefined
-                                    }
-                                    value={String(field.value)}
-                                    onChange={(e) => {
-                                        const value = Number(e.target.value);
+                                    emptyValue={0}
+                                    placeholder="0"
+                                    onValueChange={(value) => {
                                         if (watchDiscountType === "PERCENTAGE") {
                                             field.onChange(Math.min(value, 100));
                                         } else {

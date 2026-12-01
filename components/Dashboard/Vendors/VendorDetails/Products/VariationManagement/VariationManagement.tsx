@@ -14,16 +14,19 @@ import { useTranslation } from "@/hooks/use-translation";
 import { getAllProducts } from "@/services/dashboard/product/product.service";
 import { TMeta } from "@/types";
 import { TProduct } from "@/types/product.type";
+import { TVariationSummary } from "@/utils/variationSummary";
 import { AnimatePresence, motion } from "framer-motion";
 import { Layers, Loader2, ChevronDown, Package, Tag } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import ProductVariationCard from "./ProductVariationCard";
 import { useVendorTopbarTitle } from "@/hooks/useVendorTopbarTitle";
 
 interface IProps {
   productsData: { data: TProduct[]; meta?: TMeta };
+  /** Counts over the whole catalogue; `null` if they couldn't be loaded. */
+  summary: TVariationSummary | null;
   businessTypeSlug: string;
   vendorMongoId: string;
   vendorId: string;
@@ -34,6 +37,7 @@ const PAGE_LIMIT = 30; // change to 20 / 30 later
 
 export default function VariationManagement({
   productsData,
+  summary,
   businessTypeSlug,
   vendorMongoId,
   vendorId,
@@ -42,6 +46,7 @@ export default function VariationManagement({
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [isFiltering, startTransition] = useTransition();
 
   // vendor businessname or  branch name
   useVendorTopbarTitle(businessName);
@@ -78,38 +83,31 @@ export default function VariationManagement({
     { label: t("lowest_rated"), value: "rating.average" },
   ];
 
-  const filterOptions = [
-    {
-      label: t("availability_status"),
-      key: "status",
-      placeholder: "Select a status",
-      type: "select",
-      items: [
-        { label: t("in_stock"), value: t("in_stock") },
-        { label: t("out_of_stock"), value: t("out_of_stock") },
-        { label: t("limited"), value: t("limited") },
-      ],
-    },
-  ];
+  // Whole catalogue, not just the pages scrolled to. "–" if the counts couldn't
+  // be loaded, rather than a wrong 0.
+  const count = (value: number | undefined) => value ?? "–";
 
-  const totalVariations = useMemo(
-    () =>
-      products.reduce((sum, p) => sum + (p?.variations?.length || 0), 0),
-    [products]
-  );
+  // "Products" and "Variations" are filter buttons: all products, or only the
+  // ones with variations. Search, sort and the other filters stay as they are.
+  const variationsParam = searchParams.get("variations") || "";
+  // The button just clicked, until its products arrive: it lights up at once.
+  const [shownVariations, setShownVariations] = useOptimistic(variationsParam);
 
-  const totalOptions = useMemo(
-    () =>
-      products.reduce((sum, p) => {
-        const variationsList = p?.variations || [];
-        const productOptionsCount = variationsList.reduce(
-          (s, v) => s + (v?.options?.length || 0),
-          0
-        );
-        return sum + productOptionsCount;
-      }, 0),
-    [products]
-  );
+  const showVariations = (value: "" | "with") => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set("variations", value);
+    else params.delete("variations");
+    params.delete("page");
+    startTransition(() => {
+      setShownVariations(value);
+      router.push(`?${params.toString()}`);
+    });
+  };
+
+  const filterButton = (active: boolean) =>
+    `flex cursor-pointer items-center gap-2 rounded-lg border border-[#DC3173] px-3.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC3173]/40 ${
+      active ? "bg-[#DC3173] text-white" : "bg-white text-[#DC3173] hover:bg-[#DC3173]/5"
+    }`;
 
   // Load next page
   const loadMore = useCallback(async () => {
@@ -120,6 +118,8 @@ export default function VariationManagement({
       const nextPage = page + 1;
 
       const params = new URLSearchParams(searchParams.toString());
+      params.delete("variations");
+      params.delete("status");
       params.set("page", String(nextPage));
       params.set("limit", String(PAGE_LIMIT));
       params.set("vendorId", vendorMongoId);
@@ -304,7 +304,7 @@ export default function VariationManagement({
           }
         />
 
-        <AllFilters sortOptions={sortOptions} filterOptions={filterOptions} />
+        <AllFilters sortOptions={sortOptions} />
 
         {/* Stats */}
         <motion.div
@@ -313,33 +313,60 @@ export default function VariationManagement({
           transition={{ delay: 0.15 }}
           className="flex flex-wrap items-center gap-6 mb-8 px-5 py-3.5 bg-white rounded-xl border border-gray-100 shadow-sm"
         >
-          <div className="flex items-center gap-2">
-            <Package size={16} className="text-[#DC3173]" />
-            <span className="text-sm text-gray-500">{t("products")}:</span>
-            <span className="text-sm font-bold text-gray-900">
-              {totalCount}
-            </span>
-          </div>
+          <button
+            type="button"
+            aria-pressed={shownVariations === ""}
+            onClick={() => showVariations("")}
+            className={filterButton(shownVariations === "")}
+          >
+            {isFiltering && shownVariations === "" ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Package size={16} />
+            )}
+            <span className="text-sm">{t("products")}:</span>
+            <span className="text-sm font-bold">{count(summary?.products)}</span>
+          </button>
           <div className="w-px h-4 bg-gray-200" />
-          <div className="flex items-center gap-2">
-            <Layers size={16} className="text-blue-400" />
-            <span className="text-sm text-gray-500">{t("variations")}:</span>
-            <span className="text-sm font-bold text-gray-900">
-              {totalVariations}
-            </span>
-          </div>
+          <button
+            type="button"
+            aria-pressed={shownVariations === "with"}
+            onClick={() => showVariations("with")}
+            className={filterButton(shownVariations === "with")}
+          >
+            {isFiltering && shownVariations === "with" ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Layers size={16} />
+            )}
+            <span className="text-sm">{t("variations")}:</span>
+            <span className="text-sm font-bold">{count(summary?.variations)}</span>
+          </button>
           <div className="w-px h-4 bg-gray-200" />
           <div className="flex items-center gap-2">
             <Tag size={16} className="text-green-400" />
             <span className="text-sm text-gray-500">{t("options")}:</span>
             <span className="text-sm font-bold text-gray-900">
-              {totalOptions}
+              {count(summary?.options)}
             </span>
           </div>
         </motion.div>
 
+        {/* Sticky and without height: in view at any scroll, and nothing jumps */}
+        <div role="status" className="pointer-events-none sticky top-24 z-20 flex h-0 justify-center">
+          {isFiltering && (
+            <span className="flex h-10 items-center gap-2 rounded-full border border-[#DC3173]/30 bg-white px-5 text-sm font-medium text-[#DC3173] shadow-lg">
+              <Loader2 size={18} className="animate-spin" />
+              {t("loading")}
+            </span>
+          )}
+        </div>
+
         {/* Product List */}
-        <div className="space-y-4">
+        <div
+          aria-busy={isFiltering}
+          className={`space-y-4 transition-opacity ${isFiltering ? "pointer-events-none opacity-50" : ""}`}
+        >
           <AnimatePresence mode="popLayout">
             {products.map((product, index) => (
               <motion.div

@@ -7,6 +7,7 @@ import StatusBadge from "@/components/AllDeliveryPartners/DeliveryPartnerDetails
 import ApproveOrRejectModal from "@/components/Modals/ApproveOrRejectModal";
 import DeleteModal from "@/components/Modals/DeleteModal";
 import { Button } from "@/components/ui/button";
+import UserPoints from "@/components/UserPoints/UserPoints";
 import { useTranslation } from "@/hooks/use-translation";
 import { userSoftDeleteReq } from "@/services/auth/delete-user.service";
 import { TOrder } from "@/types/order.type";
@@ -24,6 +25,7 @@ import {
   Trash2,
   User,
   X,
+  Gift,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -196,6 +198,9 @@ export const CustomerDetails = ({ customer, orders }: IProps) => {
               />
             </div>
           </div>
+        </Section>
+        <Section title={t("upts_title")} icon={<Gift />} defaultOpen>
+          <UserPoints user={customer} role="Customer" />
         </Section>
         <Section title={t("address")} icon={<MapPin />}>
           <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-6">

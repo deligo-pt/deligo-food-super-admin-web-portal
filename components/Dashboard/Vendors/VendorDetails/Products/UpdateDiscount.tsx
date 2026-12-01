@@ -77,6 +77,7 @@ const UpdateDiscount = ({
             const nextPage = page + 1;
             const query = {
                 "meta.status": "ACTIVE",
+                "pricing.discountType": "PERCENTAGE",
                 vendorId: vendorMongoId,
                 page: nextPage,
                 limit: PAGE_LIMIT,
@@ -214,11 +215,19 @@ const UpdateDiscount = ({
         });
     };
 
-    const getDiscountedPrice = (price: number) => {
+    const roundPrice = (value: number) => Math.max(0, Math.round((value + 1e-9) * 100) / 100);
+
+    // What the customer pays today. Options carry no discount of their own, so
+    // the product's percentage applies to them too.
+    const getCurrentPrice = (price: number, discount = 0) =>
+        roundPrice(price * (1 - discount / 100));
+
+    // Apply cuts the already discounted price, so the preview starts from it.
+    // Rounded once, at the end, so an existing discount can't shift it by a cent.
+    const getDiscountedPrice = (price: number, discount = 0) => {
         const pct = Number(percentage);
         if (isNaN(pct) || pct <= 0) return null;
-        const discounted = price * (1 - pct / 100);
-        return Math.max(0, Number(discounted.toFixed(2)));
+        return roundPrice(price * (1 - discount / 100) * (1 - pct / 100));
     };
 
     const handleApply = async () => {
@@ -525,9 +534,10 @@ const UpdateDiscount = ({
                                         const productKey = getProductKey(product);
                                         const isSelected = selectedProductIds.includes(productKey as string);
 
-                                        const originalPrice = product.pricing.price;
+                                        const existingDiscount = product.pricing.discount ?? 0;
+                                        const currentPrice = getCurrentPrice(product.pricing.price, existingDiscount);
                                         const currency = product.pricing.currency;
-                                        const discounted = isSelected ? getDiscountedPrice(originalPrice) : null;
+                                        const discounted = isSelected ? getDiscountedPrice(product.pricing.price, existingDiscount) : null;
 
                                         const hasVariations =
                                             Array.isArray(product.variations) && product.variations.length > 0;
@@ -568,7 +578,7 @@ const UpdateDiscount = ({
                                                                     discounted !== null && 'line-through'
                                                                 )}
                                                             >
-                                                                {currency} {originalPrice}
+                                                                {currency} {currentPrice}
                                                             </span>
 
                                                             {discounted !== null && (
@@ -595,9 +605,9 @@ const UpdateDiscount = ({
                                                                 </p>
 
                                                                 {variation.options?.map((option, oIdx) => {
-                                                                    const optionPrice = option.price;
+                                                                    const optionPrice = getCurrentPrice(option.price, existingDiscount);
                                                                     const optionDiscounted = isSelected
-                                                                        ? getDiscountedPrice(optionPrice)
+                                                                        ? getDiscountedPrice(option.price, existingDiscount)
                                                                         : null;
 
                                                                     return (

@@ -13,7 +13,9 @@ const UpdateDiscountPage = async ({ params }: { params: Promise<{ id: string }> 
 
     const businessName = vendorData?.businessDetails?.businessName || vendorData?.businessDetails?.branchName as string;
 
-    const query = { "meta.status": "ACTIVE", vendorId: vendorData?._id };
+    // Percentage discounts only: this page can't set a flat one. The same filter
+    // is on the scroll-down load in UpdateDiscount.
+    const query = { "meta.status": "ACTIVE", "pricing.discountType": "PERCENTAGE", vendorId: vendorData?._id };
     const queryString = queryStringFormatter(query);
     const productsResponse = await getAllProducts(queryString);
 

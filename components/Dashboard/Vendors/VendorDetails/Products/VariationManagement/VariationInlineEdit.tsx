@@ -9,6 +9,7 @@ interface IProps {
   value: string;
   onSave: (val: string) => void;
   className?: string;
+  minLength?: number;
 }
 
 export default function VariationInlineEdit({
@@ -16,16 +17,17 @@ export default function VariationInlineEdit({
   value,
   onSave,
   className = "",
+  minLength = 2,
 }: IProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
   const commit = () => {
-    if (draft.trim() && draft.trim() !== value && draft.trim().length > 1) {
+    if (draft.trim() && draft.trim() !== value && draft.trim().length >= minLength) {
       onSave(draft.trim());
       setEditing(false);
     } else {
-      toast.error(`${title} is required and must be at least 2 characters`);
+      toast.error(`${title} is required and must be at least ${minLength} characters`);
     }
   };
 

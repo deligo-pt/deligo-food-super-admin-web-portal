@@ -103,3 +103,26 @@ export const getVendorProductsForVariationCloneReq = async (vendorMongoId: strin
         return { success: true, message: "", data: all } as TResponse<TProduct[]>;
     });
 };
+
+/**
+ * Every product of one vendor matching `params`, 500 a page. For what the
+ * backend can't do itself: the counts and the "with variations" filter.
+ */
+export const getEveryVendorProductReq = async (
+    vendorMongoId: string,
+    params: Record<string, string | string[] | undefined> = {},
+) => {
+    return catchAsync<TProduct[]>(async () => {
+        const all = new Map<string, TProduct>();
+        for (let page = 1; ; page++) {
+            const result = (await serverRequest.get("/products", {
+                params: { ...params, vendorId: vendorMongoId, limit: 500, page },
+            })) as TResponse<TProduct[]>;
+            if (!result?.success) return result;
+            // By id: the API can repeat a product across pages.
+            for (const product of result.data ?? []) all.set(String(product._id), product);
+            if (page >= (result.meta?.totalPage ?? 1) || !result.data?.length) break;
+        }
+        return { success: true, message: "", data: [...all.values()] } as TResponse<TProduct[]>;
+    });
+};

@@ -303,7 +303,10 @@ export function EditProductForm({
         const tabIndex = tabName ? tabs.findIndex((tb) => tb.name === tabName) : -1;
         if (tabIndex >= 0) setActiveTab(tabIndex);
 
-        toast.error(`${firstKey}: ${getFirstErrorMessage(errs[firstKey]) ?? "invalid value"}`);
+        const message = getFirstErrorMessage(errs[firstKey]) ?? "invalid value";
+        // A translation key reads as a whole sentence; plain messages need their field.
+        const text = t(message);
+        toast.error(text === message ? `${firstKey}: ${message}` : text);
     };
 
     const submitUpdate = async (data: FormData) => {

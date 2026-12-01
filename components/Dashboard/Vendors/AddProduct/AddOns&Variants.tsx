@@ -21,6 +21,7 @@ import {
 import { TAddonGroup } from '@/types/add-ons.type';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import PriceInput from "@/components/common/PriceInput";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -61,7 +62,7 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
             en: "",
             pt: "",
         },
-        price: "",
+        price: NaN,
         ...(businessTypeSlug !== "restaurant"
             ? { stockQuantity: 0 }
             : {}),
@@ -78,10 +79,12 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
         const currentLabel =
             option.label[selectedLanguage as "en" | "pt"];
 
-        if (
-            currentLabel &&
-            option.price
-        ) {
+        if (currentLabel && Number.isNaN(option.price)) {
+            toast.error(t("price_invalid"));
+            return;
+        }
+
+        if (currentLabel) {
             if (!options.find(
                 (opt) =>
                     opt.label[selectedLanguage as "en" | "pt"] ===
@@ -94,7 +97,7 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
                             en: option.label.en,
                             pt: option.label.pt,
                         },
-                        price: Number(option.price),
+                        price: option.price,
                         ...(businessTypeSlug !== "restaurant"
                             ? {
                                 stockQuantity:
@@ -108,7 +111,7 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
                         en: "",
                         pt: "",
                     },
-                    price: "",
+                    price: NaN,
                     ...(businessTypeSlug !== "restaurant"
                         ? { stockQuantity: 0 }
                         : {}),
@@ -340,13 +343,9 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
                                 <Label className="text-gray-700 mb-1">
                                     {t("price")}
                                 </Label>
-                                <Input
-                                    type="number"
-                                    min={0}
+                                <PriceInput
                                     value={option.price}
-                                    onChange={(e) =>
-                                        setOption({ ...option, price: e.target.value })
-                                    }
+                                    onValueChange={(price) => setOption({ ...option, price })}
                                     placeholder={t("add_an_option_price")}
                                     onKeyUp={(e) => {
                                         if (e.key === "Enter") {

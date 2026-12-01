@@ -10,6 +10,7 @@ import DeleteModal from "@/components/Modals/DeleteModal";
 import VerifyOtpModal from "@/components/Modals/VerifyOtpModal";
 import { Button } from "@/components/ui/button";
 import { USER_ROLE } from "@/consts/user.const";
+import UserPoints from "@/components/UserPoints/UserPoints";
 import { useTranslation } from "@/hooks/use-translation";
 import { userSoftDeleteReq } from "@/services/auth/delete-user.service";
 import { resendOtpReq } from "@/services/auth/otp.service";
@@ -36,6 +37,7 @@ import {
   Trash2,
   User,
   X,
+  Gift,
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -311,6 +313,9 @@ export const DeliveryPartnerDetails = ({ partner }: IProps) => {
               />
             </div>
           </div>
+        </Section>
+        <Section title={t("upts_title")} icon={<Gift />} defaultOpen={true}>
+          <UserPoints user={partner} role="DeliveryPartner" />
         </Section>
         <Section title={t("address")} icon={<MapPin />}>
           <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-6">
