@@ -3,17 +3,21 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowDown, ArrowUp, Check, Minus, Pencil, Plus, XIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, CupSoda, Pencil, UtensilsCrossed, XIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 import {
     commonPrice,
     commonSdr,
     commonTax,
+    kindOfOptions,
     sortByName,
     presentText,
     titleTaken,
+    withKind,
     withPrice,
 } from "@/utils/addonGroup";
+import { KIND_SETTINGS, kindOfRate, taxIdForRate, type TProductKind } from "@/utils/productKind";
 
 import {
     Dialog,
@@ -58,6 +62,8 @@ const PRIMARY = "#DC3173";
 
 // Deposit charged per container. Display only, the backend is the source of truth.
 const SDR_DEPOSIT_PER_CONTAINER = 0.1;
+/** Every SDR option is one container (1 Dec 2026), as in the vendor panel. */
+const SDR_CONTAINERS = 1;
 const formatEuro = (n: number) => `${(Number.isFinite(n) ? n : 0).toFixed(2)} €`;
 
 /** number inputs: no "-", "+", "e" → negatives / exponents can't be typed */
@@ -122,7 +128,7 @@ const toFormOption = (o: TAddonOption): TOptionForm => ({
     sdr: o?.sdr?.applicable
         ? {
             applicable: true,
-            containerCount: Math.max(1, Number(o.sdr.containerCount) || 1),
+            containerCount: SDR_CONTAINERS,
         }
         : undefined,
 });
@@ -136,7 +142,7 @@ const toApiOption = (o: TOptionForm): TAddonOption => ({
         ? {
             sdr: {
                 applicable: true,
-                containerCount: Number(o.sdr.containerCount),
+                containerCount: SDR_CONTAINERS,
             },
         }
         : {}),
@@ -145,44 +151,6 @@ const toApiOption = (o: TOptionForm): TAddonOption => ({
 // ────────────────────────────────────────────────
 // small UI pieces
 // ────────────────────────────────────────────────
-
-function Stepper({
-    value,
-    onChange,
-    min = 1,
-    max = 99,
-}: {
-    value: number;
-    onChange: (n: number) => void;
-    min?: number;
-    max?: number;
-}) {
-    return (
-        <div className="inline-flex items-center overflow-hidden rounded-lg border bg-white">
-            <button
-                type="button"
-                disabled={value <= min}
-                onClick={() => onChange(value - 1)}
-                className="flex h-9 w-9 items-center justify-center text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="decrease"
-            >
-                <Minus className="h-4 w-4" />
-            </button>
-            <span className="min-w-10 border-x px-2 text-center text-sm font-medium tabular-nums leading-9">
-                {value}
-            </span>
-            <button
-                type="button"
-                disabled={value >= max}
-                onClick={() => onChange(value + 1)}
-                className="flex h-9 w-9 items-center justify-center text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="increase"
-            >
-                <Plus className="h-4 w-4" />
-            </button>
-        </div>
-    );
-}
 
 /** A single option inside the group (new OR existing). */
 function OptionCard({
@@ -216,7 +184,6 @@ function OptionCard({
     const name = option.name?.[lang] || option.name?.en || option.name?.pt || "";
     const taxObj = taxes.find((tx) => tx._id === option.tax);
     const sdr = option.sdr;
-    const count = sdr?.containerCount ?? 1;
 
     const setSdr = (value: TOptionForm["sdr"]) =>
         form.setValue(`options.${index}.sdr` as Path<TAddonGroupForm>, value as any, {
@@ -373,31 +340,17 @@ function OptionCard({
                 <Switch
                     checked={!!sdr?.applicable}
                     onCheckedChange={(on) =>
-                        setSdr(on ? { applicable: true, containerCount: 1 } : undefined)
+                        setSdr(on ? { applicable: true, containerCount: SDR_CONTAINERS } : undefined)
                     }
                     className="data-[state=checked]:bg-[#DC3173]"
                 />
                 <span className="text-sm font-semibold text-gray-700">SDR</span>
-
-                {sdr?.applicable && (
-                    <>
-                        <Stepper
-                            value={count}
-                            onChange={(n) => setSdr({ applicable: true, containerCount: n })}
-                        />
-                        <span className="text-sm text-gray-500">
-                            {count === 1
-                                ? t("container") || "container"
-                                : t("containers") || "containers"}
-                        </span>
-                    </>
-                )}
             </div>
             {sdr?.applicable && (
                 <p className="text-xs text-gray-500">
                     ={" "}
                     <span className="font-semibold text-gray-700">
-                        +{formatEuro(count * SDR_DEPOSIT_PER_CONTAINER)}
+                        +{formatEuro(SDR_DEPOSIT_PER_CONTAINER)}
                     </span>{" "}
                     {t("deposit") || "deposit"}
                 </p>
@@ -501,14 +454,12 @@ export default function AddAddonGroupModal({
     const [draftPrice, setDraftPrice] = useState(priceText(savedPrice) || "0");
     const [draftTax, setDraftTax] = useState(commonTax(savedOptions));
     const [draftSdr, setDraftSdr] = useState(!!savedSdr);
-    const [draftCount, setDraftCount] = useState(1);
 
     const resetDraft = () => {
         setDraftName("");
         setDraftPrice(priceText(savedPrice) || "0");
         setDraftTax(commonTax(savedOptions));
         setDraftSdr(!!savedSdr);
-        setDraftCount(1);
     };
 
     const resetEverything = () => {
@@ -516,6 +467,26 @@ export default function AddAddonGroupModal({
         resetDraft();
         setGroupPrice(priceText(savedPrice));
         setSortAz(false);
+    };
+
+    // Food | Drinks: lit when every option has that kind's VAT; with no
+    // options yet, from the "new option" box.
+    const draftRate = taxes?.find((tax) => tax._id === draftTax)?.taxRate;
+    const currentKind = options.length
+        ? kindOfOptions(options, taxes)
+        : kindOfRate(draftRate === undefined ? null : Number(draftRate));
+    const missingRate = (kind: TProductKind) => !taxIdForRate(taxes, KIND_SETTINGS[kind].rate);
+
+    const pickKind = (kind: TProductKind) => {
+        const taxId = taxIdForRate(taxes, KIND_SETTINGS[kind].rate);
+        if (!taxId) return;
+        const current = form.getValues("options").map((option) => ({
+            ...option,
+            sdr: option.sdr ?? { applicable: false, containerCount: SDR_CONTAINERS },
+        }));
+        replace(withKind(current, kind, taxes));
+        setDraftTax(taxId);
+        setDraftSdr(KIND_SETTINGS[kind].sdr);
     };
 
     const changeGroupPrice = (raw: string) => {
@@ -562,7 +533,7 @@ export default function AddAddonGroupModal({
             price,
             tax: draftTax,
             ...(draftSdr
-                ? { sdr: { applicable: true, containerCount: draftCount } }
+                ? { sdr: { applicable: true, containerCount: SDR_CONTAINERS } }
                 : {}),
         };
         if (sortAz) replace(sortByName([...form.getValues("options"), added], L));
@@ -682,12 +653,17 @@ export default function AddAddonGroupModal({
             }
             if (opt.tax !== orig.tax) diff.tax = opt.tax;
 
-            const sdrChanged =
-                !!opt.sdr?.applicable !== !!orig.sdr?.applicable ||
-                (opt.sdr?.containerCount ?? 0) !== (orig.sdr?.containerCount ?? 0);
-            if (sdrChanged) {
+            const sdrChanged = !!opt.sdr?.applicable !== !!orig.sdr?.applicable;
+            // A count above one, saved before, becomes one — but only along
+            // with another change to this option.
+            const savedCount = prevValues?.options?.find((o) => o.sku === opt.sku)?.sdr?.containerCount;
+            const fixCount =
+                !!opt.sdr?.applicable &&
+                Object.keys(diff).length > 0 &&
+                Number(savedCount ?? SDR_CONTAINERS) !== SDR_CONTAINERS;
+            if (sdrChanged || fixCount) {
                 diff.sdr = opt.sdr?.applicable
-                    ? { applicable: true, containerCount: opt.sdr.containerCount }
+                    ? { applicable: true, containerCount: SDR_CONTAINERS }
                     : { applicable: false };
             }
 
@@ -957,7 +933,39 @@ export default function AddAddonGroupModal({
                             <p className="text-xs text-gray-500">{t("addon_group_price_help")}</p>
                         </div>
 
-                        {/* Food | Drinks is gone for now: the backend will decide it (28 Nov 2026). */}
+                        {/* Food | Drinks: VAT and SDR for every option (back on 1 Dec 2026). */}
+                        <fieldset className="space-y-2">
+                            <legend className="mb-2 font-medium">{t("product_kind_label")}</legend>
+                            <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1" role="radiogroup" aria-label={t("product_kind_label")}>
+                                {(["FOOD", "DRINK"] as const).map((kind) => {
+                                    const Icon = kind === "FOOD" ? UtensilsCrossed : CupSoda;
+                                    const selected = currentKind === kind;
+                                    return (
+                                        <button
+                                            key={kind}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={selected}
+                                            disabled={missingRate(kind)}
+                                            onClick={() => pickKind(kind)}
+                                            className={cn(
+                                                "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                                                selected ? "bg-[#DC3173] text-white" : "text-gray-600 hover:bg-gray-50",
+                                            )}
+                                        >
+                                            <Icon className="h-4 w-4" aria-hidden />
+                                            {t(kind === "FOOD" ? "product_kind_food" : "product_kind_drink")}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <p className="text-xs text-gray-500">{t("addon_kind_help")}</p>
+                            {(["FOOD", "DRINK"] as const).filter(missingRate).map((kind) => (
+                                <p key={kind} className="text-xs text-amber-700">
+                                    {t("product_kind_missing_rate").replace("{rate}", String(KIND_SETTINGS[kind].rate))}
+                                </p>
+                            ))}
+                        </fieldset>
 
                         {/* ── Options ── */}
                         <div className="space-y-3">
@@ -1092,31 +1100,10 @@ export default function AddAddonGroupModal({
                                         </div>
                                         <Switch
                                             checked={draftSdr}
-                                            onCheckedChange={(on) => {
-                                                setDraftSdr(on);
-                                                setDraftCount(1);
-                                            }}
+                                            onCheckedChange={setDraftSdr}
                                             className="data-[state=checked]:bg-[#DC3173]"
                                         />
                                     </div>
-
-                                    {draftSdr && (
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <div className="flex items-center gap-3">
-                                                <span className="text-sm text-gray-600">
-                                                    {t("containers") || "Containers"}
-                                                </span>
-                                                <Stepper value={draftCount} onChange={setDraftCount} />
-                                            </div>
-                                            <span className="text-xs text-gray-500">
-                                                ={" "}
-                                                <span className="font-semibold text-gray-700">
-                                                    +{formatEuro(draftCount * SDR_DEPOSIT_PER_CONTAINER)}
-                                                </span>{" "}
-                                                {t("deposit") || "deposit"}
-                                            </span>
-                                        </div>
-                                    )}
                                 </div>
 
                                 <div className="text-right">

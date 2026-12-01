@@ -163,6 +163,7 @@ export default function GlobalSettings({
       pickupRadiusMeters: settings?.order?.pickupRadiusMeters || 0,
       etaMinutesPerKm: settings?.order?.etaMinutesPerKm || 4.0,
       etaBufferMinutes: settings?.order?.etaBufferMinutes || 8,
+      defaultPreparationTimeMinutes: settings?.order?.defaultPreparationTimeMinutes,
       // small order fee
       smallOrderFeeEnabled: settings?.order?.smallOrderFee?.isEnabled ?? false,
       smallOrderFeeThreshold: settings?.order?.smallOrderFee?.threshold ?? 0,
@@ -224,6 +225,9 @@ export default function GlobalSettings({
         ...(data.pickupRadiusMeters && { pickupRadiusMeters: data.pickupRadiusMeters }),
         etaMinutesPerKm: data.etaMinutesPerKm,
         etaBufferMinutes: data.etaBufferMinutes,
+        ...(data.defaultPreparationTimeMinutes !== undefined && {
+          defaultPreparationTimeMinutes: data.defaultPreparationTimeMinutes,
+        }),
         smallOrderFee: {
           isEnabled: data.smallOrderFeeEnabled,
           threshold: data.smallOrderFeeThreshold,
@@ -249,6 +253,7 @@ export default function GlobalSettings({
 
 
     if (result.success) {
+      lastSavedPrepTime.current = data.defaultPreparationTimeMinutes;
       toast.success(result.message || "Global settings saved successfully!", {
         id: toastId,
       });
@@ -287,6 +292,8 @@ export default function GlobalSettings({
     taxPercentage: d.smallOrderFeeTaxPercentage,
   });
 
+  const lastSavedPrepTime = useRef(settings?.order?.defaultPreparationTimeMinutes);
+
   const lastSavedFee = useRef<TSmallOrderFeeValues>({
     isEnabled: settings?.order?.smallOrderFee?.isEnabled ?? false,
     threshold: settings?.order?.smallOrderFee?.threshold ?? 0,
@@ -303,6 +310,14 @@ export default function GlobalSettings({
 
   // only ask for confirmation when the small order fee itself changed
   const handleFormSubmit = (data: TGlobalSettingsForm) => {
+    // An empty value is not sent, so emptying a saved one would change nothing.
+    if (data.defaultPreparationTimeMinutes === undefined && lastSavedPrepTime.current !== undefined) {
+      const message = "Default Preparation Time is required";
+      form.setError("defaultPreparationTimeMinutes", { message });
+      setActiveTab("order");
+      toast.error(message);
+      return;
+    }
     if (hasSmallFeeChanged(data)) {
       setPendingData(data);
       setConfirmOpen(true);
@@ -322,6 +337,9 @@ export default function GlobalSettings({
   const handleInvalid = (errors: FieldErrors<TGlobalSettingsForm>) => {
     if (Object.keys(errors).some((k) => k.startsWith("smallOrderFee"))) {
       setActiveTab("small-order-fee");
+    }
+    if (Object.keys(errors)[0] === "defaultPreparationTimeMinutes") {
+      setActiveTab("order");
     }
     const first = Object.values(errors)[0] as { message?: string } | undefined;
     toast.error(first?.message || "Please fix the highlighted errors.");
@@ -1017,6 +1035,32 @@ export default function GlobalSettings({
                                   suffix="min"
                                   description={t("defines_how_many_minutes")}
                                   min={0}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="defaultPreparationTimeMinutes"
+                          render={({ field, fieldState }) => (
+                            <FormItem className="">
+                              <FormControl>
+                                <SettingsInput
+                                  fieldState={fieldState}
+                                  label={t("order_default_preparation_time")}
+                                  type="number"
+                                  value={field.value ?? ""}
+                                  onChange={(e) =>
+                                    field.onChange(
+                                      e.target.value === "" ? undefined : Number(e.target.value),
+                                    )
+                                  }
+                                  suffix="min"
+                                  description={t("order_default_preparation_time_description")}
+                                  min={1}
+                                  step={1}
                                 />
                               </FormControl>
                               <FormMessage />

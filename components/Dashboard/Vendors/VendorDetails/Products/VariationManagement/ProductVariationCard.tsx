@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { LocalizedType } from "@/types";
 import { removeVariationReq, renameVariationReq, updateVariationPrice } from "@/services/dashboard/product/variation.service";
 import AddVariationForm from "./AddVariationForm";
+import { parsePrice } from "@/utils/price";
 import VariationInlineEdit from "./VariationInlineEdit";
 import VariationDeleteButton from "./VariationDeleteButton";
 import AddVaritionOptionForm from "./AddVaritionOptionForm";
@@ -89,8 +90,11 @@ export default function ProductVariationCard({ product, businessTypeSlug, t, ven
     newPrice: string;
     variationSku: string;
   }) => {
-    const cleanPriceStr = variation.newPrice.replace(/[^0-9.]/g, "");
-    const numericPrice = parseFloat(cleanPriceStr);
+    const numericPrice = parsePrice(variation.newPrice);
+    if (Number.isNaN(numericPrice)) {
+      toast.error(t("price_invalid"));
+      return;
+    }
 
     const toastId = toast.loading("Updating variation price...");
 
@@ -366,6 +370,7 @@ export default function ProductVariationCard({ product, businessTypeSlug, t, ven
                             <span className="text-xs text-gray-500 shrink-0">
                               <VariationInlineEdit
                                 title={t("option_price")}
+                                minLength={1}
                                 value={`€${option.price.toFixed(2)}`}
                                 onSave={(newPrice) =>
                                   updatePrice({

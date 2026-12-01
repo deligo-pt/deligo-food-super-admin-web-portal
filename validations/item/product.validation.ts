@@ -44,13 +44,14 @@ export const productValidation = z.object({
     //     .min(1, "At least one image is required")
     //     .max(5, "No more than 5 images are allowed"),
 
-    price: z.number().optional(),
+    // NaN: empty, or not a price. Refused below, unless options set the price.
+    price: z.union([z.number(), z.nan()]).optional(),
 
     discountType: z.enum(["PERCENTAGE", "FLAT"]),
 
     taxId: z.string().nonempty("Tax is required"),
 
-    discount: z.number().min(0).max(100),
+    discount: z.number("number_invalid").min(0).max(100),
 
     quantity: z.number().optional(),
 
@@ -97,6 +98,10 @@ export const productValidation = z.object({
             ["name"],
             "Name is required"
         );
+
+        if (data.variations.length === 0 && Number.isNaN(data.price)) {
+            ctx.addIssue({ code: "custom", path: ["price"], message: "price_invalid" });
+        }
 
         // Require container count when SDR is applicable
         if (data.sdrApplicable === true) {
@@ -173,7 +178,7 @@ export const productValidation = z.object({
 
 export const variationOptionValidation = z.object({
     label: localizedTextSchema,
-    price: z.number().min(0, "Price must be at least 0"),
+    price: z.number("price_invalid").min(0, "Price must be at least 0"),
     stockQuantity: z.number().min(0, "Stock quantity must be at least 0"),
 });
 

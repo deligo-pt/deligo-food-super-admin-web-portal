@@ -12,7 +12,7 @@ import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import DeleteModal from "@/components/Modals/DeleteModal";
-import { deleteAddOnOption, toggleAddOnOptionStatus, updateAddOnsGroup } from "@/services/dashboard/product/product.service";
+import { deleteAddOnOption, deleteAddOnsGroup, toggleAddOnOptionStatus, updateAddOnsGroup } from "@/services/dashboard/product/product.service";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/hooks/use-translation";
 import {
@@ -26,8 +26,8 @@ import { Button } from "@/components/ui/button";
 import { useVendorTopbarTitle } from "@/hooks/useVendorTopbarTitle";
 import { groupLabel, presentText } from "@/utils/addonGroup";
 
-/** Option rows and their header: name · price · VAT · on/off · delete. */
-const OPTION_GRID = "grid grid-cols-[minmax(0,1fr)_4.5rem_2.75rem_2.75rem_2rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_4rem_3.5rem_2.5rem] sm:gap-3";
+/** Option rows and their header: on/off · name · price · VAT · delete. */
+const OPTION_GRID = "grid grid-cols-[2rem_minmax(0,1fr)_3.5rem_2rem_2rem] items-center gap-1.5 sm:grid-cols-[2rem_minmax(0,1fr)_6rem_4rem_2.5rem] sm:gap-3";
 
 interface IProps {
     addonGroupsResult: {
@@ -70,6 +70,30 @@ export default function AddOnsManagementSection({
 
     // vendor businessname or  branch name
     useVendorTopbarTitle(businessName);
+
+    // Whole-group delete. Deleted ids stay hidden here, as the list can come
+    // back stale after the save.
+    const [groupToDelete, setGroupToDelete] = useState<TAddonGroup | undefined>(undefined);
+    const [deletingGroup, setDeletingGroup] = useState(false);
+    const [deletedIds, setDeletedIds] = useState<string[]>([]);
+    const groups = (addonGroupsResult?.data ?? []).filter((group) => !deletedIds.includes(group._id));
+    const handleDeleteGroup = async () => {
+        if (!groupToDelete || deletingGroup) return;
+        const { _id } = groupToDelete;
+        setDeletingGroup(true);
+        try {
+            const result = await deleteAddOnsGroup(_id, vendorId);
+            if (!result.success) throw new Error(result.message);
+            setDeletedIds((ids) => [...ids, _id]);
+            setGroupToDelete(undefined);
+            toast.success(t("addon_group_deleted"));
+            router.refresh();
+        } catch (error) {
+            toast.error((error as Error)?.message || t("addon_group_delete_failed"));
+        } finally {
+            setDeletingGroup(false);
+        }
+    };
 
     // Handler to open modal for creating a brand new Add-on Group
     const handleOpenCreateModal = () => {
@@ -259,8 +283,8 @@ export default function AddOnsManagementSection({
 
             {/* Add-on Groups List Cards */}
             <div className="space-y-4">
-                {addonGroupsResult?.data && addonGroupsResult.data.length > 0 ? (
-                    addonGroupsResult.data.map((group) => (
+                {groups.length > 0 ? (
+                    groups.map((group) => (
                         <div
                             key={group._id}
                             className="flex gap-3 rounded-xl border bg-white p-4 shadow-sm transition hover:shadow sm:gap-4 sm:p-5"
@@ -340,6 +364,15 @@ export default function AddOnsManagementSection({
                                             <Copy className="mr-1 h-3.5 w-3.5 text-gray-500" />
                                             {t("addon_clone")}
                                         </button>
+                                        {/* Delete → the whole group, after a confirmation */}
+                                        <button
+                                            onClick={() => setGroupToDelete(group)}
+                                            data-testid="addon-group-delete"
+                                            className="flex h-8 items-center rounded-md border border-gray-200 px-3 text-xs font-medium text-red-600 transition hover:border-red-200 hover:bg-red-50"
+                                        >
+                                            <Trash2 className="mr-1 h-3.5 w-3.5" />
+                                            {t("delete")}
+                                        </button>
                                     </div>
                                 </div>
 
@@ -358,11 +391,12 @@ export default function AddOnsManagementSection({
                                 {/* Options: fixed columns so prices, VAT and switches line up */}
                                 {group.options && group.options.length > 0 ? (
                                     <div className={groupActive(group) ? "space-y-2" : "space-y-2 opacity-60"}>
-                                        <div className={`${OPTION_GRID} px-3 text-[11px] font-medium uppercase tracking-wide text-gray-400`}>
+                                        <div className={`${OPTION_GRID} px-2 text-[11px] font-medium uppercase tracking-wide text-gray-400 sm:px-3`}>
+                                            {/* A real cell: sr-only alone takes no column. */}
+                                            <span><span className="sr-only">{t("addon_option_status")}</span></span>
                                             <span>{t("addon_col_option")}</span>
                                             <span className="text-right">{t("addon_col_price")}</span>
                                             <span className="text-right">{t("addon_col_vat")}</span>
-                                            <span className="sr-only">{t("addon_option_status")}</span>
                                             <span className="sr-only">{t("delete_option") || "Delete Option"}</span>
                                         </div>
                                         {group.options.map((option, idx) => {
@@ -372,45 +406,14 @@ export default function AddOnsManagementSection({
                                                     (typeof option.tax === "string" ? option.tax : option.tax?._id),
                                             );
                                             const hasSdr = option.sdr?.applicable === true;
-                                            const containerCount = option.sdr?.containerCount ?? 0;
                                             const on = groupActive(group) && optionActive(option);
 
                                             return (
                                                 <div
                                                     key={option._id || option.sku || idx}
-                                                    className={`${OPTION_GRID} rounded-lg border border-gray-100 bg-white px-3 py-2 text-sm transition-colors hover:bg-gray-50`}
+                                                    className={`${OPTION_GRID} rounded-lg border border-gray-100 bg-white px-2 py-2 text-sm sm:px-3 transition-colors hover:bg-gray-50`}
                                                 >
-                                                    <div className="min-w-0">
-                                                        <div className="flex min-w-0 items-center gap-2">
-                                                            <span className={on ? "font-medium text-gray-800 wrap-anywhere" : "font-medium text-gray-400 line-through wrap-anywhere"}>
-                                                                {option.name?.[lang]}
-                                                            </span>
-                                                            {hasSdr && (
-                                                                <span
-                                                                    className="shrink-0 rounded border border-[#DC3173]/20 bg-[#DC3173]/5 px-1.5 py-0.5 text-[10px] font-semibold text-[#DC3173]"
-                                                                    title={
-                                                                        t("sdr_container_deposit") ||
-                                                                        "This option participates in the SDR deposit system"
-                                                                    }
-                                                                >
-                                                                    SDR · {containerCount}{" "}
-                                                                    {containerCount === 1
-                                                                        ? t("container") || "container"
-                                                                        : t("containers") || "containers"}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        {option.sku && (
-                                                            <p className="mt-0.5 truncate font-mono text-[10px] text-gray-400">{option.sku}</p>
-                                                        )}
-                                                    </div>
-                                                    <span className="text-right font-semibold tabular-nums text-gray-800">
-                                                        €{option.price?.toFixed(2)}
-                                                    </span>
-                                                    <span className="text-right text-xs tabular-nums text-gray-500">
-                                                        {taxObj ? `${taxObj.taxRate}%` : "0%"}
-                                                    </span>
-                                                    <div className="flex justify-center">
+                                                    <div className="flex items-center">
                                                         {option.sku && (
                                                             <Switch
                                                                 // Off and locked while the group is off; its own
@@ -429,6 +432,33 @@ export default function AddOnsManagementSection({
                                                             />
                                                         )}
                                                     </div>
+                                                    <div className="min-w-0">
+                                                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                                            <span className={on ? "font-medium text-gray-800 wrap-anywhere" : "font-medium text-gray-400 line-through wrap-anywhere"}>
+                                                                {option.name?.[lang]}
+                                                            </span>
+                                                            {hasSdr && (
+                                                                <span
+                                                                    className="max-w-full rounded border border-[#DC3173]/20 bg-[#DC3173]/5 px-1.5 py-0.5 text-[10px] font-semibold text-[#DC3173]"
+                                                                    title={
+                                                                        t("sdr_container_deposit") ||
+                                                                        "This option participates in the SDR deposit system"
+                                                                    }
+                                                                >
+                                                                    SDR
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {option.sku && (
+                                                            <p className="mt-0.5 truncate font-mono text-[10px] text-gray-400">{option.sku}</p>
+                                                        )}
+                                                    </div>
+                                                    <span className="text-right font-semibold tabular-nums text-gray-800">
+                                                        €{option.price?.toFixed(2)}
+                                                    </span>
+                                                    <span className="text-right text-xs tabular-nums text-gray-500">
+                                                        {taxObj ? `${taxObj.taxRate}%` : "0%"}
+                                                    </span>
                                                     <button
                                                         onClick={() => handleOpenDeleteModal(group._id, option.sku)}
                                                         className="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition hover:bg-red-50 hover:text-red-600"
@@ -477,6 +507,16 @@ export default function AddOnsManagementSection({
                 actionType={actionType}
                 allGroups={allGroups}
                 t={t}
+            />
+
+            {/* Whole-group deletion */}
+            <DeleteModal
+                open={!!groupToDelete}
+                onOpenChange={(open) => !open && !deletingGroup && setGroupToDelete(undefined)}
+                onConfirm={handleDeleteGroup}
+                isDeleting={deletingGroup}
+                title={t("addon_group_delete_title").replace("{name}", () => (groupToDelete ? groupLabel(groupToDelete, lang) : ""))}
+                description={t("addon_group_delete_desc")}
             />
 
             {/* Reused Delete Modal for Option Deletion */}

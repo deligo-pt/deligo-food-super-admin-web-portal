@@ -8,6 +8,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import PriceInput from "@/components/common/PriceInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addVariationReq } from "@/services/dashboard/product/variation.service";
@@ -49,7 +50,7 @@ export default function AddVaritionOptionForm({
         en: "",
         pt: ""
       },
-      price: 0,
+      price: NaN,
       stockQuantity: 0,
     },
   });
@@ -147,13 +148,7 @@ export default function AddVaritionOptionForm({
                     {t("price")} (€)
                   </FormLabel>
                   <FormControl>
-                    <Input
-                      {...field}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
-                      type="number"
-                      placeholder="0.00"
-                      min={0}
-                    />
+                    <PriceInput {...field} onValueChange={field.onChange} placeholder="0.00" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

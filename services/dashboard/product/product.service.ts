@@ -292,6 +292,23 @@ export const toggleAddOnOptionStatus = async (addonGroupId: string, data: { opti
   return result;
 };
 
+// Soft delete a whole add-on group: it leaves the lists but stays for old orders
+export const deleteAddOnsGroup = async (addonGroupId: string, vendorId?: string) => {
+  const result = await catchAsync<null>(async () => {
+    const res = await serverFetch.delete(`/add-ons/${addonGroupId}/soft-delete`);
+    return await res.json();
+  });
+
+  if (result.success) {
+    revalidateTag("addons", {});
+    if (vendorId) {
+      revalidatePath(`/admin/vendor/${vendorId}`);
+    }
+  }
+
+  return result;
+};
+
 // Delete add-on option API
 export const deleteAddOnOption = async (addonGroupId: string, data: { optionSku: string }, vendorId?: string) => {
   const result = await catchAsync(async () => {

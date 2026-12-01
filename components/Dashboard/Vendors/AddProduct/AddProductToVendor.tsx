@@ -131,7 +131,7 @@ export function AddProductToVendor({
             },
             category: "",
             additionalCategories: [],
-            price: 0,
+            price: NaN,
             discountType: "PERCENTAGE",
             discount: 0,
             taxId: "",
