@@ -38,6 +38,8 @@ export type TGlobalSettings = {
     autoAcceptTimeoutMinutes: number;
     autoDispatchLeadMinutes: number;
     preparationExtensionMinutes: number;
+    /** Missing until it is saved for the first time. */
+    defaultPreparationTimeMinutes?: number;
     pickupRadiusMeters?: number;
     etaMinutesPerKm: number;
     etaBufferMinutes: number;

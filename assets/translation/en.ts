@@ -2986,6 +2986,8 @@ export const en = {
   defines_how_many_minutes: "Defines how many minutes per KM the system should add to the estimated delivery time.",
   order_eta_buffer_minutes: "Order ETA Buffer Minutes",
   defines_how_many_extra_minutes: "Defines how many extra minutes the system should add to the estimated delivery time.",
+  order_default_preparation_time: "Default Preparation Time",
+  order_default_preparation_time_description: "Default time a store needs to prepare an order. It is the starting value in the POS and is used to estimate when the rider reaches the customer.",
 
   products: "Products",
   configure_default_product_settings_used: "Configure default product settings used across the platform",

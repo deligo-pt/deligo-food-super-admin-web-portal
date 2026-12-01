@@ -64,6 +64,12 @@ export const globalSettingsSchema = z
     etaBufferMinutes: z
       .number("Order ETA Buffer Minutes must be a number")
       .positive("Order ETA Buffer Minutes must be greater than 0"),
+    // Optional: the settings have no value until it is saved for the first time.
+    defaultPreparationTimeMinutes: z
+      .number("Default Preparation Time must be a number")
+      .int("Default Preparation Time must be a whole number")
+      .positive("Default Preparation Time must be greater than 0")
+      .optional(),
     smallOrderFeeEnabled: z.boolean(),
     smallOrderFeeThreshold: z
       .number("Threshold must be a number")

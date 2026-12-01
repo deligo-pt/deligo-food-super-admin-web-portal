@@ -3010,6 +3010,8 @@ export const pt = {
   defines_how_many_minutes: "Define quantos minutos por KM o sistema deve adicionar ao tempo estimado de entrega.",
   order_eta_buffer_minutes: "Margem de Minutos para ETA do Pedido",
   defines_how_many_extra_minutes: "Define quantos minutos adicionais o sistema deve acrescentar ao tempo estimado de entrega.",
+  order_default_preparation_time: "Tempo de Preparação Predefinido",
+  order_default_preparation_time_description: "Tempo predefinido de que uma loja precisa para preparar um pedido. É o valor inicial no POS e é usado para estimar quando o estafeta chega ao cliente.",
   products: "Produtos",
   configure_default_product_settings_used: "Configure as definições padrão de produtos utilizadas na plataforma",
   replace: "Substituir",
