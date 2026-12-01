@@ -3,17 +3,21 @@
 import { motion } from "framer-motion";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 interface IProps {
   onConfirm: () => void;
   label?: string;
   size?: "sm" | "xs";
+  /** Why this can't be deleted now: shown instead of asking to confirm. */
+  blockedMessage?: string;
 }
 
 export default function VariationDeleteButton({
   onConfirm,
   label = "Delete",
   size = "sm",
+  blockedMessage,
 }: IProps) {
   const [confirming, setConfirming] = useState(false);
   if (confirming) {
@@ -49,7 +53,7 @@ export default function VariationDeleteButton({
   }
   return (
     <button
-      onClick={() => setConfirming(true)}
+      onClick={() => (blockedMessage ? toast.error(blockedMessage) : setConfirming(true))}
       className="p-1.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
       title={label}
     >

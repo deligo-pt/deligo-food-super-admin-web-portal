@@ -18,7 +18,7 @@ export const addVendorBranchValidation = z
         restaurantCuisineType: z.array(z.string()).optional(),
         NIF: z.string().optional(),
 
-        // Same weekly rules as Add / Edit Vendor (incl. 6 h a day, max 2 closed days).
+        // Same weekly rules as Add / Edit Vendor (incl. max 2 closed days).
         weeklySchedule: weeklyScheduleSchema,
 
         street: z.string().min(1, "Street is required"),

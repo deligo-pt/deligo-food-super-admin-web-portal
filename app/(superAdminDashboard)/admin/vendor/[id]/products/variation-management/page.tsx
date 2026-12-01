@@ -28,6 +28,8 @@ const VendorVariationManagementPage = async ({ params, searchParams }: IProps) =
     const variations = filters.variations;
     delete filters.variations;
     delete filters.status;
+    // The admin API also returns deleted products. Set here, so a link can't undo it.
+    filters.isDeleted = "false";
 
     const loadList = async (): Promise<{ data: TProduct[]; meta?: TMeta }> => {
         if (variations === "with") {
@@ -50,7 +52,7 @@ const VendorVariationManagementPage = async ({ params, searchParams }: IProps) =
 
     const [productsData, everyProduct] = await Promise.all([
         loadList(),
-        getEveryVendorProductReq(vendorMongoId, { fields: "variations" }),
+        getEveryVendorProductReq(vendorMongoId, { fields: "variations", isDeleted: "false" }),
     ]);
 
     const summary = everyProduct.success

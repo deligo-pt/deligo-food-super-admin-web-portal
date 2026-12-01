@@ -103,7 +103,7 @@ export const emptyProduct = (): TSheetProduct => ({
 });
 
 export const emptyOption = (): TSheetOption => ({ labelEn: "", labelPt: "", price: "", stock: "" });
-export const emptyVariation = (): TSheetVariation => ({ nameEn: "", namePt: "", options: [emptyOption()] });
+export const emptyVariation = (): TSheetVariation => ({ nameEn: "", namePt: "", options: [emptyOption(), emptyOption()] });
 
 /** A product is blank when nothing has been typed into it (blank rows are dropped at submit). */
 export const isBlankProduct = (p: TSheetProduct) =>
@@ -438,7 +438,7 @@ export function validateSheetProduct(p: TSheetProduct, ctx: TSheetContext): TShe
       if (variationNames.has(variationKey)) errors[filledPath(`v${vi}.name`, v.nameEn)] = "sheet_err_variation_duplicate";
       variationNames.add(variationKey);
     }
-    if (!v.options.length) errors[`v${vi}`] = "sheet_err_options_required";
+    if (v.options.length < 2) errors[`v${vi}`] = "sheet_err_options_required";
 
     const labels = new Set<string>();
     v.options.forEach((o, oi) => {
