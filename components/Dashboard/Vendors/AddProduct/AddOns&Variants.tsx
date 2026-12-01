@@ -136,6 +136,10 @@ const AddOnsAndVariants = ({ form, addonGroupsData, businessTypeSlug, watchVaria
             return;
         }
 
+        if (variationName[selectedLanguage] && options.length === 1) {
+            toast.error(t("variation_min_two_options"));
+            return;
+        }
         if (variationName[selectedLanguage] && options.length > 0) {
             form.setValue("variations", [
                 {

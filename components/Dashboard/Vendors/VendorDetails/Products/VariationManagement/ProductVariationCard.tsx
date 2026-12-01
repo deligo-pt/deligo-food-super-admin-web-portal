@@ -405,6 +405,7 @@ export default function ProductVariationCard({ product, businessTypeSlug, t, ven
                                 })
                               }
                               label={t("delete_option")}
+                              blockedMessage={variation.options.length === 2 ? t("variation_keep_two_options") : undefined}
                               size="xs"
                             />
                           </motion.div>

@@ -120,6 +120,7 @@ export default function VariationManagement({
       const params = new URLSearchParams(searchParams.toString());
       params.delete("variations");
       params.delete("status");
+      params.set("isDeleted", "false");
       params.set("page", String(nextPage));
       params.set("limit", String(PAGE_LIMIT));
       params.set("vendorId", vendorMongoId);
@@ -340,7 +341,7 @@ export default function VariationManagement({
               <Layers size={16} />
             )}
             <span className="text-sm">{t("variations")}:</span>
-            <span className="text-sm font-bold">{count(summary?.variations)}</span>
+            <span className="text-sm font-bold">{count(summary?.withVariations)}</span>
           </button>
           <div className="w-px h-4 bg-gray-200" />
           <div className="flex items-center gap-2">
