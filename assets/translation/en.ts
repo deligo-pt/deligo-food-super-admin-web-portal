@@ -2988,6 +2988,8 @@ export const en = {
   defines_how_many_extra_minutes: "Defines how many extra minutes the system should add to the estimated delivery time.",
   order_default_preparation_time: "Default Preparation Time",
   order_default_preparation_time_description: "Default time a store needs to prepare an order. It is the starting value in the POS and is used to estimate when the rider reaches the customer.",
+  order_default_preparation_time_placeholder: "Select a time",
+  order_default_preparation_time_not_supported: "Settings saved, except Default Preparation Time: the server does not support this field yet.",
 
   products: "Products",
   configure_default_product_settings_used: "Configure default product settings used across the platform",
