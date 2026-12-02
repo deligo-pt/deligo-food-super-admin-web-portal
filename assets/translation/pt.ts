@@ -3012,6 +3012,8 @@ export const pt = {
   defines_how_many_extra_minutes: "Define quantos minutos adicionais o sistema deve acrescentar ao tempo estimado de entrega.",
   order_default_preparation_time: "Tempo de Preparação Predefinido",
   order_default_preparation_time_description: "Tempo predefinido de que uma loja precisa para preparar um pedido. É o valor inicial no POS e é usado para estimar quando o estafeta chega ao cliente.",
+  order_default_preparation_time_placeholder: "Selecione um tempo",
+  order_default_preparation_time_not_supported: "Definições guardadas, exceto o Tempo de Preparação Predefinido: o servidor ainda não suporta este campo.",
   products: "Produtos",
   configure_default_product_settings_used: "Configure as definições padrão de produtos utilizadas na plataforma",
   replace: "Substituir",

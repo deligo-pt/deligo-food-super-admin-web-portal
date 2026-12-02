@@ -98,6 +98,16 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
+
+
+/** The server refused the save only because it doesn't know the prep-time field. */
+function refusesPrepTime(result: { message?: string; data?: unknown }): boolean {
+  const text = `${result.message ?? ""} ${JSON.stringify(result.data ?? "")}`;
+  return /Unrecognized key/i.test(text) && text.includes("defaultPreparationTimeMinutes");
+}
+/** Choices for Order Rules → Default Preparation Time, in minutes. */
+const PREP_TIME_OPTIONS = [10, 15, 20];
+
 export default function GlobalSettings({
   settingsResult: settings,
   taxRates,
@@ -247,12 +257,33 @@ export default function GlobalSettings({
       },
     } as Partial<TGlobalSettings>;
 
-    const result = settings._id
-      ? await updateGlobalSettingsReq(payload)
-      : await createGlobalSettingsReq(payload);
+    const send = (body: Partial<TGlobalSettings>) =>
+      settings._id ? updateGlobalSettingsReq(body) : createGlobalSettingsReq(body);
 
+    let result = await send(payload);
+
+    // A server without `order.defaultPreparationTimeMinutes` (test API on
+    // 2 Dec 2026) refuses the whole save with "Unrecognized key(s) in object:
+    // 'defaultPreparationTimeMinutes'". Save the rest without it and say so.
+    let prepTimeSkipped = false;
+    if (!result.success && refusesPrepTime(result) && payload.order) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { defaultPreparationTimeMinutes: _skipped, ...order } = payload.order;
+      result = await send({ ...payload, order } as Partial<TGlobalSettings>);
+      prepTimeSkipped = result.success;
+    }
 
     if (result.success) {
+      if (prepTimeSkipped) {
+        toast.warning(t("order_default_preparation_time_not_supported"), {
+          id: toastId,
+          duration: 10000,
+        });
+        setIsSaving(false);
+        setSaveStatus("success");
+        setTimeout(() => setSaveStatus("idle"), 3000);
+        return;
+      }
       lastSavedPrepTime.current = data.defaultPreparationTimeMinutes;
       toast.success(result.message || "Global settings saved successfully!", {
         id: toastId,
@@ -1044,28 +1075,48 @@ export default function GlobalSettings({
                         <FormField
                           control={form.control}
                           name="defaultPreparationTimeMinutes"
-                          render={({ field, fieldState }) => (
-                            <FormItem className="">
-                              <FormControl>
-                                <SettingsInput
-                                  fieldState={fieldState}
-                                  label={t("order_default_preparation_time")}
-                                  type="number"
-                                  value={field.value ?? ""}
-                                  onChange={(e) =>
-                                    field.onChange(
-                                      e.target.value === "" ? undefined : Number(e.target.value),
-                                    )
-                                  }
-                                  suffix="min"
-                                  description={t("order_default_preparation_time_description")}
-                                  min={1}
-                                  step={1}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
+                          render={({ field, fieldState }) => {
+                            // Fixed choices (2 Dec 2026). A value saved earlier that
+                            // isn't one of them stays listed, so it isn't lost.
+                            const options = [...PREP_TIME_OPTIONS];
+                            if (field.value !== undefined && !options.includes(field.value)) {
+                              options.push(field.value);
+                              options.sort((a, b) => a - b);
+                            }
+                            return (
+                              <FormItem className="">
+                                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+                                  {t("order_default_preparation_time")}
+                                </label>
+                                <FormControl>
+                                  <Select
+                                    value={field.value?.toString() ?? ""}
+                                    onValueChange={(value) => field.onChange(Number(value))}
+                                  >
+                                    <SelectTrigger
+                                      data-testid="default-prep-time"
+                                      className="w-full h-auto! rounded-xl border-gray-200 bg-gray-50 px-4 py-2.5 shadow-sm sm:text-sm"
+                                    >
+                                      <SelectValue placeholder={t("order_default_preparation_time_placeholder")} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {options.map((minutes) => (
+                                        <SelectItem key={minutes} value={minutes.toString()}>
+                                          {minutes} min
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                {!fieldState.invalid && (
+                                  <p className="mt-1.5 text-xs text-gray-500">
+                                    {t("order_default_preparation_time_description")}
+                                  </p>
+                                )}
+                                <FormMessage />
+                              </FormItem>
+                            );
+                          }}
                         />
                       </div>
                     </SettingsCard>
