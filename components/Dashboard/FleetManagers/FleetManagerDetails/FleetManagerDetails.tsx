@@ -39,6 +39,7 @@ import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import { resendOtpReq } from "@/services/auth/otp.service";
 import VerifyOtpModal from "@/components/Modals/VerifyOtpModal";
 import ContactNumberVerify from "@/components/common/ContactNumberVerify";
+import { AllowChangesButton, ChangeAccessNotice } from "@/components/common/ProfileChangeAccess";
 import { formatPtPhone } from "@/utils/ptPhone";
 import { DocumentViewer } from "@/components/common/DocumentViewer";
 
@@ -231,7 +232,14 @@ export default function FleetManagerDetails({ agentData, canVerifyPhone = false 
                   icon={<EditIcon size={18} />}
                   variant="primary"
                 />}
+              <AllowChangesButton
+                owner="fleetManager"
+                userId={data?.existingFleetManager?.userId}
+                status={data?.existingFleetManager?.status}
+                correctionRequest={data?.existingFleetManager?.correctionRequest}
+              />
             </div>
+            <ChangeAccessNotice owner="fleetManager" correctionRequest={data?.existingFleetManager?.correctionRequest} />
           </div>
           <Section
             title={t("personal_details")}

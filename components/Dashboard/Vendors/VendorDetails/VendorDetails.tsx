@@ -11,6 +11,7 @@ import ApproveOrRejectModal from "@/components/Modals/ApproveOrRejectModal";
 import DeleteModal from "@/components/Modals/DeleteModal";
 import VerifyOtpModal from "@/components/Modals/VerifyOtpModal";
 import ContactNumberVerify from "@/components/common/ContactNumberVerify";
+import { AllowChangesButton, ChangeAccessNotice } from "@/components/common/ProfileChangeAccess";
 import { formatPtPhone } from "@/utils/ptPhone";
 import { Button } from "@/components/ui/button";
 import { USER_ROLE, USER_STATUS } from "@/consts/user.const";
@@ -347,6 +348,12 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
                   variant="primary"
                 />
               )}
+              <AllowChangesButton
+                owner="vendor"
+                userId={vendor?.userId}
+                status={vendor?.status}
+                correctionRequest={vendor?.correctionRequest}
+              />
               {vendor.status === "APPROVED" && (
                 <>
                   {hasActiveOverride ? (
@@ -367,6 +374,7 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
                 </>
               )}
             </div>
+            <ChangeAccessNotice owner="vendor" correctionRequest={vendor?.correctionRequest} />
             {hasActiveOverride && (
               <div className="my-2 p-4 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>

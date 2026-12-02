@@ -19,6 +19,17 @@ export interface TWeeklyDaySchedule {
   periods: TClockPeriod[]; // [] means CLOSED all day
 }
 
+/** profile.correctionRequest, set by PATCH /auth/:userId/request-corrections. */
+export type TCorrectionRequest = {
+  status?: "PENDING" | "FULFILLED" | string;
+  fields?: string[];
+  docTitles?: string[];
+  remarks?: string;
+  requestedBy?: string;
+  requestedAt?: string;
+  fulfilledAt?: string;
+};
+
 export type TAgent = {
   // ---------------------------------------------
   // Core Identifiers
@@ -34,6 +45,8 @@ export type TAgent = {
   isContactNumberVerified?: boolean;
   isDeleted: boolean;
   isUpdateLocked: boolean;
+  /** Admin grant that opens some locked fields/docs for editing. */
+  correctionRequest?: TCorrectionRequest | null;
 
   // Push notifications
   fcmTokens?: string[];
@@ -166,6 +179,8 @@ export type TVendor = {
   isContactNumberVerified?: boolean;
   isDeleted: boolean;
   isUpdateLocked: boolean;
+  /** Admin grant that opens some locked fields/docs for editing. */
+  correctionRequest?: TCorrectionRequest | null;
 
   // Push notifications
   fcmTokens?: string[];
