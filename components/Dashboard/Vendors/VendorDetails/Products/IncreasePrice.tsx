@@ -76,6 +76,7 @@ const IncreasePrice = ({
             const nextPage = page + 1;
             const query = {
                 "meta.status": "ACTIVE",
+                "pricing.discountType": "PERCENTAGE",
                 vendorId: vendorMongoId,
                 page: nextPage,
                 limit: PAGE_LIMIT,
