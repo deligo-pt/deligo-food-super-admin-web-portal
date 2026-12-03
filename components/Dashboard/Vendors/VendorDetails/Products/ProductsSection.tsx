@@ -31,6 +31,7 @@ import EditProductDialog from "./EditProductDialog";
 import DeleteProductDialog from "./DeleteProductDialog";
 import ProductStatusTabs from "./ProductStatusTabs";
 import ProductCard from "@/components/AllProducts/ProductCard";
+import AdminProductPreview from "@/components/AllProducts/CustomerPreview/AdminProductPreview";
 import { useRouter, useSearchParams } from "next/navigation";
 import AllFilters from "@/components/Filtering/AllFilters";
 import { getSortOptions, SortOptionKey } from "@/utils/sortOptions";
@@ -115,6 +116,8 @@ export default function ProductsSection({
 
   // ── copy modal ─────────────────────────────────────────────────
   const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+  // View: the product in the customer-style preview (3 Dec 2026).
+  const [previewProduct, setPreviewProduct] = useState<TProduct | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [selectedBranchIds, setSelectedBranchIds] = useState<Set<string>>(
     new Set()
@@ -376,8 +379,13 @@ export default function ProductsSection({
   };
 
   // ── copy modal ─────────────────────────────────────────────────
-  const openCopyModal = async () => {
-    if (selectedIds.size === 0) return;
+  // `ids` is given when one product is copied from its preview; otherwise the
+  // selection is copied.
+  const openCopyModal = async (ids?: Set<string>) => {
+    if (ids) {
+      setSelectAllMode(false);
+      setSelectedIds(ids);
+    } else if (selectedIds.size === 0) return;
     setIsCopyModalOpen(true);
     setSelectedBranchIds(new Set());
     setIsLoadingBranches(true);
@@ -787,7 +795,7 @@ export default function ProductsSection({
 
             <Button
               size="sm"
-              onClick={openCopyModal}
+              onClick={() => openCopyModal()}
               disabled={selectedIds.size === 0}
               className="bg-[#DC3173] hover:bg-[#DC3173]/90 text-white"
             >
@@ -964,6 +972,7 @@ export default function ProductsSection({
                                     isSelectionMode={isSelectionMode}
                                     isSelected={selectedIds.has(pid)}
                                     onToggleSelect={() => toggleProduct(pid)}
+                                    onView={setPreviewProduct}
                                   />
                                 );
                               })}
@@ -1056,6 +1065,18 @@ export default function ProductsSection({
         onFinished={onBulkDeleted}
         t={t}
       />
+
+      {previewProduct && (
+        <AdminProductPreview
+          product={previewProduct}
+          lang={lang}
+          t={t}
+          onEdit={onEditClick}
+          onDelete={openDeleteDialog}
+          onCopy={(pid) => openCopyModal(new Set([pid]))}
+          onClose={() => setPreviewProduct(null)}
+        />
+      )}
 
       <CopyToBranchModal
         open={isCopyModalOpen}

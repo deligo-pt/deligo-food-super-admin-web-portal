@@ -18,6 +18,8 @@ interface IProps {
   isSelectionMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: () => void;
+  /** View: the customer-style preview (3 Dec 2026). Without it, View opens the product page. */
+  onView?: (product: TProduct) => void;
 }
 
 export default function ProductCard({
@@ -27,6 +29,7 @@ export default function ProductCard({
   isSelectionMode = false,
   isSelected = false,
   onToggleSelect,
+  onView,
 }: IProps) {
   const { t } = useTranslation();
   const { lang } = useStore();
@@ -199,26 +202,10 @@ export default function ProductCard({
                 </span>
               ) : null}
 
-              {hasTax && (
-                <span className="inline-flex items-center gap-1 text-xs text-gray-500">
-                  <span className="text-gray-400">•</span>
-                  <span className="font-medium text-gray-600">
-                    {t("inc_vat")}
-                  </span>
-                  {taxPercentage !== null && taxPercentage !== undefined && (
-                    <span className="bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded">
-                      {taxPercentage}%
-                    </span>
-                  )}
-                  {taxAmount !== null && taxAmount !== undefined && (
-                    <span>
-                      ({product.pricing.currency}{" "}
-                      {new Intl.NumberFormat("de-DE", {
-                        minimumFractionDigits: 2,
-                      }).format(taxAmount)}
-                      )
-                    </span>
-                  )}
+              {/* VAT beside the price, rate only (3 Dec 2026). */}
+              {hasTax && taxPercentage !== null && taxPercentage !== undefined && (
+                <span className="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700">
+                  {t("vat")} {taxPercentage}%
                 </span>
               )}
             </div>
@@ -249,27 +236,11 @@ export default function ProductCard({
         {/* Footer */}
         <div className="flex items-center justify-between pt-3 border-t border-gray-100 mt-auto shrink-0">
           {isSelectionMode ? (
-            /* Selection mode: only show the checkbox + selected label */
-            <div className="flex items-center justify-between w-full">
-              <span className="text-xs text-gray-500 truncate pr-2">
-                {product.vendorId?.vendorName}
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleSelect?.();
-                }}
-                className={cn(
-                  "w-6 h-6 rounded-md border-2 flex items-center justify-center transition-colors",
-                  isSelected
-                    ? "bg-[#DC3173] border-[#DC3173] text-white"
-                    : "border-[#DC3173]/50 hover:border-[#DC3173] bg-white"
-                )}
-              >
-                {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-              </button>
-            </div>
+            /* Selection mode: vendor name only. The checkbox is the one on the
+               photo; the second one down here was removed (3 Dec 2026). */
+            <span className="w-full truncate text-xs text-gray-500">
+              {product.vendorId?.vendorName}
+            </span>
           ) : (
             /* Normal mode: View / Edit / Delete */
             <>
@@ -281,7 +252,9 @@ export default function ProductCard({
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() =>
-                    router.push(`/admin/all-products/${product.productId}`)
+                    onView
+                      ? onView(product)
+                      : router.push(`/admin/all-products/${product.productId}`)
                   }
                   className="text-xs px-3 py-1 rounded-md border border-[#DC3173] text-[#DC3173] hover:bg-[#DC3173] hover:text-white transition-colors"
                 >
