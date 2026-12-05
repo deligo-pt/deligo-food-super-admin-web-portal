@@ -1,5 +1,6 @@
 "use client";
 
+import ProductPhotoMarks from "@/components/AllProducts/ProductPhotoMarks";
 import { useTranslation } from "@/hooks/use-translation";
 import { useStore } from "@/store/store";
 import { TProduct } from "@/types/product.type";
@@ -43,7 +44,6 @@ export default function ProductCard({
     ACTIVE: "bg-green-100 text-green-800",
     INACTIVE: "bg-gray-100 text-gray-800",
     DELETED: "bg-red-100 text-red-800",
-    SDR: "bg-gray-100 text-gray-800"
   };
 
   const availabilityColors = {
@@ -70,7 +70,7 @@ export default function ProductCard({
   return (
     <motion.div
       className={cn(
-        "bg-white rounded-lg shadow-md overflow-hidden border flex flex-col h-105 transition-all",
+        "bg-white rounded-lg shadow-md overflow-hidden border flex flex-col transition-all",
         isSelectionMode && isSelected
           ? "border-[#DC3173] ring-2 ring-[#DC3173]/20"
           : "border-gray-100"
@@ -121,12 +121,8 @@ export default function ProductCard({
           {product.isDeleted ? "DELETED" : product.meta.status}
         </div>
 
-        {product.sdr?.applicable === true && <div
-          className={`absolute bottom-2 left-2 text-xs font-medium px-2 py-1 rounded-md ${product?.sdr?.applicable === true ? statusColors.SDR : ""
-            }`}
-        >
-          {product?.sdr?.applicable === true && "SDR"}
-        </div>}
+        {/* SDR, "2×1" offer and "Add-ons": the customer's signs (5 Dec 2026). */}
+        <ProductPhotoMarks product={product} t={t} />
 
         {(product?.pricing?.discount ?? 0) > 0 && (
           <div className="absolute top-2 right-2 text-xs font-medium px-2 py-1 rounded-md bg-[#DC3173] text-white">
@@ -182,10 +178,10 @@ export default function ProductCard({
           {displayDescription}
         </p>
 
-        {/* Price + VAT */}
+        {/* Price left, VAT at the right end of the row (5 Dec 2026). */}
         <div className="mb-3 shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0">
               <span className="text-lg font-bold text-[#DC3173]">
                 {product.pricing.currency}{" "}
                 {new Intl.NumberFormat("de-DE", {
@@ -201,23 +197,24 @@ export default function ProductCard({
                   }).format(product.pricing.price)}
                 </span>
               ) : null}
+            </div>
 
-              {/* VAT beside the price, rate only (3 Dec 2026). */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {product.stock?.availabilityStatus && (
+                <div
+                  className={`text-xs px-2 py-1 rounded-full ${availabilityColors[product.stock.availabilityStatus]
+                    }`}
+                >
+                  {product.stock.availabilityStatus}
+                </div>
+              )}
+
               {hasTax && taxPercentage !== null && taxPercentage !== undefined && (
                 <span className="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700">
                   {t("vat")} {taxPercentage}%
                 </span>
               )}
             </div>
-
-            {product.stock?.availabilityStatus && (
-              <div
-                className={`text-xs px-2 py-1 rounded-full ${availabilityColors[product.stock.availabilityStatus]
-                  }`}
-              >
-                {product.stock.availabilityStatus}
-              </div>
-            )}
           </div>
         </div>
 

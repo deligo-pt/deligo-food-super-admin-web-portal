@@ -1,7 +1,7 @@
 
 import IncreasePrice from '@/components/Dashboard/Vendors/VendorDetails/Products/IncreasePrice';
 import { getAllProductCategories } from '@/services/dashboard/category/product-category.service';
-import { getAllProducts } from '@/services/dashboard/product/product.service';
+import { getEveryProduct } from '@/services/dashboard/product/product.service';
 import { getSingleVendorReq } from '@/services/dashboard/vendor/vendor.service';
 import { TVendor } from '@/types/user.type';
 import { queryStringFormatter } from '@/utils/formatter';
@@ -13,15 +13,20 @@ const IncreasePricePage = async ({ params }: { params: Promise<{ id: string }> }
 
     const businessName = vendorData?.businessDetails?.businessName || vendorData?.businessDetails?.branchName as string;
 
-    // Percentage-discount products only (3 Dec 2026), like Update Discount. The
-    // same filter is on the scroll-down load in IncreasePrice.
-    const query = { "meta.status": "ACTIVE", "pricing.discountType": "PERCENTAGE", vendorId: vendorData?._id };
-    const queryString = queryStringFormatter(query);
-    const productsResponse = await getAllProducts(queryString);
+    // Every percentage-discount product of this vendor, active and inactive,
+    // all pages at once (5 Dec 2026). It used to load 10 at a time on scroll,
+    // so a category showed only the part loaded so far. Like the vendor panel.
+    const productsResponse = vendorData?._id
+        ? await getEveryProduct({
+              vendorId: vendorData._id,
+              "pricing.discountType": "PERCENTAGE",
+              isDeleted: "false",
+          })
+        : { data: [] };
 
     const productQuery = queryStringFormatter({
         vendorId: vendorData?._id as string,
-        limit: "50",
+        limit: "200",
     });
 
     const productCategries = await getAllProductCategories(productQuery);
@@ -30,7 +35,6 @@ const IncreasePricePage = async ({ params }: { params: Promise<{ id: string }> }
         <div>
             <IncreasePrice
                 products={productsResponse?.data ?? []}
-                initialMeta={productsResponse?.meta}
                 productCategries={productCategries?.data ?? []}
                 vendorId={vendorData?.userId}
                 vendorMongoId={vendorData?._id}
