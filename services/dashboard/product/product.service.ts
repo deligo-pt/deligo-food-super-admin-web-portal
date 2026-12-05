@@ -103,6 +103,29 @@ export const getAllProducts = async (queryString?: string) => {
   return result;
 };
 
+/**
+ * Every product that matches `query`, read 100 at a time over all pages
+ * (5 Dec 2026). For Increase Prices / Update Discounts, which used to load 10
+ * at a time on scroll: each category showed only what had loaded so far, and
+ * ticking a category selected only those. A failed later page keeps what was
+ * read, like the vendor panel's `getEveryProduct`.
+ */
+export const getEveryProduct = async (query: Record<string, string> = {}) => {
+  const PAGE_SIZE = 100;
+  const products: TProduct[] = [];
+
+  for (let page = 1; ; page++) {
+    const params = new URLSearchParams({ ...query, limit: String(PAGE_SIZE), page: String(page) });
+    const result = await getAllProducts(params.toString());
+
+    if (!result?.success) return { success: page > 1, data: products };
+    products.push(...(((result.data as TProduct[] | null) ?? [])));
+
+    const totalPage = Number(result.meta?.totalPage) || 1;
+    if (page >= totalPage) return { success: true, data: products };
+  }
+};
+
 export const updateProduct = async (productId: string, data: Partial<TProduct>) => {
   const result = await catchAsync(async () => {
     const res = await serverFetch.patch(`/products/${productId}`, {
@@ -265,6 +288,31 @@ export const updateAddOnsGroup = async (id: string, data: Partial<TAddonGroup>) 
     revalidatePath(`/admin/vendor/${data?.vendorId}`);
   };
 
+
+  return result;
+};
+
+/**
+ * Save the order of a group's options (backend 5 Dec 2026). Every option's
+ * sku, inactive ones too, each once — else 400 ADDON_OPTION_ORDER_INVALID;
+ * 409 ADDON_GROUP_CHANGED when the group changed meanwhile.
+ */
+export const reorderAddonOptionsReq = async (addonGroupId: string, optionSkus: string[], vendorId?: string) => {
+  const result = await catchAsync(async () => {
+    const res = await serverFetch.patch(`/add-ons/${addonGroupId}/reorder-options`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ optionSkus }),
+    });
+
+    return await res.json();
+  });
+
+  if (result.success) {
+    revalidateTag("addons", {});
+    if (vendorId) revalidatePath(`/admin/vendor/${vendorId}`);
+  }
 
   return result;
 };

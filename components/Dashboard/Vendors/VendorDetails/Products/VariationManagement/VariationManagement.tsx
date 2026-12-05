@@ -11,15 +11,14 @@ import { Button } from "@/components/ui/button";
 import AllFilters from "@/components/Filtering/AllFilters";
 import TitleHeader from "@/components/TitleHeader/TitleHeader";
 import { useTranslation } from "@/hooks/use-translation";
-import { getAllProducts } from "@/services/dashboard/product/product.service";
 import { TMeta } from "@/types";
 import { TProduct } from "@/types/product.type";
 import { TVariationSummary } from "@/utils/variationSummary";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Layers, Loader2, ChevronDown, Package, Tag } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useOptimistic, useTransition } from "react";
+import CategoryGroups from "./CategoryGroups";
 import ProductVariationCard from "./ProductVariationCard";
 import { useVendorTopbarTitle } from "@/hooks/useVendorTopbarTitle";
 
@@ -32,8 +31,6 @@ interface IProps {
   vendorId: string;
   businessName: string;
 }
-
-const PAGE_LIMIT = 30; // change to 20 / 30 later
 
 export default function VariationManagement({
   productsData,
@@ -51,26 +48,10 @@ export default function VariationManagement({
   // vendor businessname or  branch name
   useVendorTopbarTitle(businessName);
 
-  const [products, setProducts] = useState<TProduct[]>(productsData.data || []);
-  const [page, setPage] = useState(productsData.meta?.page || 1);
-  const [hasMore, setHasMore] = useState(
-    (productsData.meta?.page || 1) < (productsData.meta?.totalPage || 1)
-  );
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [totalCount, setTotalCount] = useState(productsData.meta?.total || 0);
-
-  const loadMoreRef = useRef<HTMLDivElement | null>(null);
-  const scrollRootRef = useRef<HTMLDivElement | null>(null);
-
-  // Sync when server data changes (filters / sort)
-  useEffect(() => {
-    setProducts(productsData.data || []);
-    setPage(productsData.meta?.page || 1);
-    setHasMore(
-      (productsData.meta?.page || 1) < (productsData.meta?.totalPage || 1)
-    );
-    setTotalCount(productsData.meta?.total || 0);
-  }, [productsData]);
+  // Every product comes from the page at once, grouped by category below
+  // (5 Dec 2026): no scroll loading, so a category is never cut short.
+  const products = productsData.data || [];
+  const totalCount = productsData.meta?.total ?? products.length;
 
   const sortOptions = [
     { label: t("newest_first"), value: "-createdAt" },
@@ -109,89 +90,8 @@ export default function VariationManagement({
       active ? "bg-[#DC3173] text-white" : "bg-white text-[#DC3173] hover:bg-[#DC3173]/5"
     }`;
 
-  // Load next page
-  const loadMore = useCallback(async () => {
-    if (isLoadingMore || !hasMore) return;
-
-    setIsLoadingMore(true);
-    try {
-      const nextPage = page + 1;
-
-      const params = new URLSearchParams(searchParams.toString());
-      params.delete("variations");
-      params.delete("status");
-      params.set("isDeleted", "false");
-      params.set("page", String(nextPage));
-      params.set("limit", String(PAGE_LIMIT));
-      params.set("vendorId", vendorMongoId);
-
-      const result = await getAllProducts(params.toString());
-
-      const newProducts: TProduct[] = Array.isArray(result?.data)
-        ? result.data
-        : result?.data?.data || [];
-
-      const newMeta: TMeta | undefined = result?.meta || result?.data?.meta;
-
-      if (newProducts.length > 0) {
-        setProducts((prev) => {
-          const existingIds = new Set(prev.map((p) => String(p._id)));
-          const filtered = newProducts.filter(
-            (p) => !existingIds.has(String(p._id))
-          );
-          return [...prev, ...filtered];
-        });
-
-        setPage(nextPage);
-
-        if (newMeta) {
-          setTotalCount(newMeta.total || totalCount);
-          setHasMore(nextPage < (newMeta.totalPage || 1));
-        } else {
-          setHasMore(newProducts.length >= PAGE_LIMIT);
-        }
-      } else {
-        setHasMore(false);
-      }
-    } catch (err) {
-      console.error("Load more error:", err);
-      toast.error("Failed to load more products");
-    } finally {
-      setIsLoadingMore(false);
-    }
-  }, [
-    isLoadingMore,
-    hasMore,
-    page,
-    vendorMongoId,
-    searchParams,
-    totalCount,
-  ]);
-
-  // Intersection Observer
-  useEffect(() => {
-    const target = loadMoreRef.current;
-    if (!target) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && hasMore && !isLoadingMore) {
-          loadMore();
-        }
-      },
-      {
-        root: null, // viewport
-        rootMargin: "300px",
-        threshold: 0,
-      }
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [loadMore, hasMore, isLoadingMore]);
-
   return (
-    <div ref={scrollRootRef} className="min-h-screen bg-pink-50/50 pb-20">
+    <div className="min-h-screen bg-pink-50/50 pb-20">
       <div className="max-w-full">
         <TitleHeader
           title={t("manage_variations")}
@@ -368,8 +268,11 @@ export default function VariationManagement({
           aria-busy={isFiltering}
           className={`space-y-4 transition-opacity ${isFiltering ? "pointer-events-none opacity-50" : ""}`}
         >
-          <AnimatePresence mode="popLayout">
-            {products.map((product, index) => (
+          {/* Grouped by category, each one opens and closes (5 Dec 2026). */}
+          <CategoryGroups
+            products={products}
+            t={t}
+            renderProduct={(product, index) => (
               <motion.div
                 key={product._id}
                 initial={{ opacity: 0, y: 16 }}
@@ -385,29 +288,10 @@ export default function VariationManagement({
                   vendorMongoId={vendorMongoId}
                 />
               </motion.div>
-            ))}
-          </AnimatePresence>
-
-          {/* Infinite scroll trigger */}
-          <div
-            ref={loadMoreRef}
-            className="flex justify-center items-center py-8"
-          >
-            {isLoadingMore && (
-              <div className="flex items-center gap-2 text-sm text-gray-500">
-                <Loader2 className="h-5 w-5 animate-spin text-[#DC3173]" />
-                {t("loading_more") || "Loading more..."}
-              </div>
             )}
+          />
 
-            {!hasMore && products.length > 0 && (
-              <p className="text-sm text-gray-400">
-                {t("you_have_reached_the_end") || "You've reached the end"}
-              </p>
-            )}
-          </div>
-
-          {totalCount === 0 && !isLoadingMore && (
+          {totalCount === 0 && (
             <div className="text-center py-16">
               <div className="inline-flex p-4 bg-white rounded-full text-[#DC3173] mb-3 shadow-sm">
                 <Package size={32} />

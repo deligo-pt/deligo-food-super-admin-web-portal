@@ -52,6 +52,19 @@ export type TProduct = {
   variations: TVariations[];
   addonGroups: string[];
 
+  /**
+   * The best offer the product is part of, from `GET /products` (null when
+   * none). A buy-and-reward one ("Buy 1 Get 1") shows "2×1" on the card.
+   */
+  promoBadge?: {
+    offerId?: string;
+    type?: "BUY_AND_REWARD" | "PERCENT" | "FLAT" | string;
+    title?: string;
+    badgeText?: string;
+    buyQuantity?: number;
+    rewardQuantity?: number;
+  } | null;
+
   stock: {
     quantity: number;
     unit: string;

@@ -144,5 +144,27 @@ check("no name → title", g.groupLabel({ title: both.title }, "en") === "Indian
 check("blank name → title", g.groupLabel({ name: { en: "  " }, title: both.title }, "en") === "Indian Drink");
 check("no group → ''", g.groupLabel(undefined, "en") === "");
 
+console.log("\nUnique group name (5 Dec 2026)");
+const namedGroups = [
+  { _id: "g1", title: { en: "Drinks" }, name: { en: "Indian", pt: "indiano" } },
+  { _id: "g2", title: { en: "Drinks" } },
+  { _id: "g3", title: { en: "Old" }, name: { en: "Gone" }, isDeleted: true },
+];
+check("same name, other case and spaces → taken", g.nameTaken(namedGroups, "  INDIAN ", "en") === true);
+check("same name in pt → taken", g.nameTaken(namedGroups, "Indiano", "pt") === true);
+check("its own name while editing → free", g.nameTaken(namedGroups, "Indian", "en", "g1") === false);
+check("a repeated title is fine (only names count)", g.nameTaken(namedGroups, "Drinks", "en") === false);
+check("deleted group's name → free", g.nameTaken(namedGroups, "Gone", "en") === false);
+check("no name → never taken", g.nameTaken(namedGroups, "  ", "en") === false);
+
+console.log("\nOption order to save after an edit");
+const o = (sku, en) => ({ sku, name: { en, pt: en } });
+const savedOpts = [o("A", "Apple"), o("B", "Banana"), o("C", "Cherry")];
+check("same order → nothing to send", g.optionOrderToSave([o("A", "Apple"), o("B", "Banana"), o("C", "Cherry")], savedOpts, "en") === null);
+check("moved → full new order", g.optionOrderToSave([o("C", "Cherry"), o("A", "Apple"), o("B", "Banana")], savedOpts, "en")?.join() === "C,A,B");
+check("new option matched by name", g.optionOrderToSave([o(undefined, "Date"), o("A", "Apple"), o("B", "Banana")], [o("A", "Apple"), o("B", "Banana"), o("D", "Date")], "en")?.join() === "D,A,B");
+check("option the form didn't hold stays, at the end", g.optionOrderToSave([o("B", "Banana"), o("A", "Apple")], savedOpts, "en")?.join() === "B,A,C");
+check("removed option not sent", g.optionOrderToSave([o("B", "Banana"), o("A", "Apple"), o("X", "Gone")], [o("A", "Apple"), o("B", "Banana")], "en")?.join() === "B,A");
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

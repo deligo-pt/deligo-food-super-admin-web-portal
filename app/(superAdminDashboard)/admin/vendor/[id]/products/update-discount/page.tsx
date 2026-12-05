@@ -1,6 +1,6 @@
 import UpdateDiscount from '@/components/Dashboard/Vendors/VendorDetails/Products/UpdateDiscount';
 import { getAllProductCategories } from '@/services/dashboard/category/product-category.service';
-import { getAllProducts } from '@/services/dashboard/product/product.service';
+import { getEveryProduct } from '@/services/dashboard/product/product.service';
 import { getSingleVendorReq } from '@/services/dashboard/vendor/vendor.service';
 import { TVendor } from '@/types/user.type';
 import { queryStringFormatter } from '@/utils/formatter';
@@ -13,15 +13,21 @@ const UpdateDiscountPage = async ({ params }: { params: Promise<{ id: string }> 
 
     const businessName = vendorData?.businessDetails?.businessName || vendorData?.businessDetails?.branchName as string;
 
-    // Percentage discounts only: this page can't set a flat one. The same filter
-    // is on the scroll-down load in UpdateDiscount.
-    const query = { "meta.status": "ACTIVE", "pricing.discountType": "PERCENTAGE", vendorId: vendorData?._id };
-    const queryString = queryStringFormatter(query);
-    const productsResponse = await getAllProducts(queryString);
+    // Every percentage-discount product of this vendor (this page can't set a
+    // flat discount), active and inactive, all pages at once (5 Dec 2026). It
+    // used to load 10 at a time on scroll, so a category showed only the part
+    // loaded so far. Like the vendor panel.
+    const productsResponse = vendorData?._id
+        ? await getEveryProduct({
+              vendorId: vendorData._id,
+              "pricing.discountType": "PERCENTAGE",
+              isDeleted: "false",
+          })
+        : { data: [] };
 
     const productQuery = queryStringFormatter({
         vendorId: vendorData?._id as string,
-        limit: "50",
+        limit: "200",
     })
 
     const productCategries = await getAllProductCategories(productQuery);
@@ -30,7 +36,6 @@ const UpdateDiscountPage = async ({ params }: { params: Promise<{ id: string }> 
         <div>
             <UpdateDiscount
                 products={productsResponse?.data ?? []}
-                initialMeta={productsResponse?.meta}
                 productCategries={productCategries?.data ?? []}
                 vendorId={vendorData?.userId}
                 vendorMongoId={vendorData?._id}

@@ -3528,7 +3528,11 @@ export const en = {
   addon_no_title_yet: "(no title yet)",
   addon_sort_az: "Sort alphabetically",
   addon_sort_az_help_create: "The options are saved in A→Z order. Or leave it off and use the arrows to arrange them.",
-  addon_sort_az_help_edit: "Sorts the list here. The saved order of an existing group can't be changed; new options are added at the end.",
+  addon_sort_az_help_edit: "Sorts the list here, and the saved order with it. Or use the arrows to arrange them.",
+  // Unique group name, option order on edit (backend 5 Dec 2026).
+  addon_group_name_taken: "This store already has a group with this name. Use a different one.",
+  addon_order_save_failed: "Saved, but the new order of the options couldn't be saved. Try again.",
+  addon_order_saved: "Order of the options saved.",
   addon_title_taken: "This store already has a group with this title. Use a different one.",
   addon_clone: "Clone",
   addon_clone_title: "Clone extra group",
@@ -3804,4 +3808,15 @@ export const en = {
   cpv_deposit: "deposit",
   cpv_plus_deposit: "plus deposit",
   cpv_addons_failed: "Couldn't load the add-ons.",
+  // Product card picture marks (5 Dec 2026), same words as the customer app.
+  product_has_addons: "Add-ons",
+  product_offer: "Offer",
+  // Add-on group header: "· 3 options" (5 Dec 2026).
+  addon_options_count: "options",
+  addon_option_one: "option",
+  addon_show_options: "Show options",
+  addon_hide_options: "Hide options",
+  // Variation Management category headers (5 Dec 2026).
+  product_one: "product",
+  products_count: "products",
 };

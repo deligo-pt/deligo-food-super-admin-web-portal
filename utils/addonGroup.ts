@@ -124,7 +124,8 @@ const normalizeTitle = (value: string | undefined) =>
 /**
  * Whether another group of the vendor already has this title (case and
  * extra spaces ignored), in either language. `exceptId` is the group being
- * edited. The backend refuses such a title too (checked 23 Nov 2026).
+ * edited. No longer used by the forms: since 5 Dec 2026 titles may repeat
+ * and the *name* is what must be unique (`nameTaken`).
  */
 export function titleTaken(
   groups: { _id: string; title?: TText; isDeleted?: boolean }[],
@@ -139,6 +140,59 @@ export function titleTaken(
       group.isDeleted !== true &&
       (normalizeTitle(group.title?.en) === wanted || normalizeTitle(group.title?.pt) === wanted),
   );
+}
+
+/**
+ * Whether another of the vendor's groups already has this `name` in `lang`
+ * (trimmed, case-insensitive). Since 5 Dec 2026 the backend keeps a group's
+ * name unique per vendor and answers a duplicate with 409
+ * GROUP_ALREADY_EXISTS; the title may repeat. `exceptId` is the group being
+ * edited. No name → never taken.
+ */
+export function nameTaken(
+  groups: { _id: string; name?: TText; isDeleted?: boolean }[],
+  name: string,
+  lang: TLang,
+  exceptId?: string,
+): boolean {
+  const wanted = normalizeTitle(name);
+  if (!wanted) return false;
+  return groups.some(
+    (group) => group._id !== exceptId && group.isDeleted !== true && normalizeTitle(group.name?.[lang]) === wanted,
+  );
+}
+
+/**
+ * The SKU order to send to `PATCH /add-ons/:id/reorder-options` after an
+ * edit, or null when the server already has it.
+ *
+ * `wanted` is the form's list, top to bottom: saved options carry their sku,
+ * options added in this edit don't — they are matched to the server's new
+ * skus by name. `saved` is the group as the server has it now. Every sku the
+ * server has is sent once (the API refuses anything else), so any left over
+ * — an inactive option the form didn't hold, say — keeps its place at the end.
+ */
+export function optionOrderToSave(
+  wanted: { sku?: string; name: TText }[],
+  saved: { sku?: string; name: TText }[],
+  lang: TLang,
+): string[] | null {
+  const savedSkus = saved.map((option) => option.sku).filter((sku): sku is string => !!sku);
+  const known = new Set(wanted.map((option) => option.sku).filter(Boolean));
+  // Server options this edit added, by name, in the server's order.
+  const fresh = saved.filter((option) => option.sku && !known.has(option.sku));
+  const label = (text: TText) => normalizeTitle(text?.[lang] || text?.en || text?.pt);
+  const order: string[] = [];
+  for (const option of wanted) {
+    if (option.sku) {
+      if (savedSkus.includes(option.sku)) order.push(option.sku);
+      continue;
+    }
+    const match = fresh.findIndex((candidate) => label(candidate.name) === label(option.name));
+    if (match !== -1) order.push(fresh.splice(match, 1)[0].sku as string);
+  }
+  for (const sku of savedSkus) if (!order.includes(sku)) order.push(sku);
+  return order.every((sku, index) => sku === savedSkus[index]) ? null : order;
 }
 
 /**

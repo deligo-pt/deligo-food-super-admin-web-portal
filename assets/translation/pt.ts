@@ -3557,7 +3557,11 @@ export const pt = {
   addon_no_title_yet: "(ainda sem título)",
   addon_sort_az: "Ordenar alfabeticamente",
   addon_sort_az_help_create: "As opções são guardadas por ordem de A→Z. Ou deixe desligado e use as setas para as ordenar.",
-  addon_sort_az_help_edit: "Ordena a lista aqui. A ordem guardada de um grupo existente não pode ser alterada; as novas opções são adicionadas no fim.",
+  addon_sort_az_help_edit: "Ordena a lista aqui, e a ordem guardada também. Ou use as setas para as organizar.",
+  // Unique group name, option order on edit (backend 5 Dec 2026).
+  addon_group_name_taken: "Esta loja já tem um grupo com este nome. Use outro.",
+  addon_order_save_failed: "Guardado, mas a nova ordem das opções não foi guardada. Tente de novo.",
+  addon_order_saved: "Ordem das opções guardada.",
   addon_title_taken: "Esta loja já tem um grupo com este título. Use outro.",
   addon_clone: "Clonar",
   addon_clone_title: "Clonar grupo de extras",
@@ -3833,4 +3837,15 @@ export const pt = {
   cpv_deposit: "depósito",
   cpv_plus_deposit: "mais depósito",
   cpv_addons_failed: "Não foi possível carregar os extras.",
+  // Product card picture marks (5 Dec 2026), same words as the customer app.
+  product_has_addons: "Com extras",
+  product_offer: "Oferta",
+  // Add-on group header: "· 3 options" (5 Dec 2026).
+  addon_options_count: "opções",
+  addon_option_one: "opção",
+  addon_show_options: "Mostrar opções",
+  addon_hide_options: "Ocultar opções",
+  // Variation Management category headers (5 Dec 2026).
+  product_one: "produto",
+  products_count: "produtos",
 };

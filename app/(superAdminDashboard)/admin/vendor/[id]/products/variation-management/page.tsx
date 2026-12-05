@@ -1,11 +1,9 @@
 import VariationManagement from "@/components/Dashboard/Vendors/VendorDetails/Products/VariationManagement/VariationManagement";
-import { getAllProducts } from "@/services/dashboard/product/product.service";
 import { getEveryVendorProductReq } from "@/services/dashboard/product/variation.service";
 import { getSingleVendorReq } from "@/services/dashboard/vendor/vendor.service";
 import { TMeta } from "@/types";
 import { TProduct } from "@/types/product.type";
 import { TVendor } from "@/types/user.type";
-import { queryStringFormatter } from "@/utils/formatter";
 import { hasVariations, summarizeVariations } from "@/utils/variationSummary";
 
 interface IProps {
@@ -31,23 +29,15 @@ const VendorVariationManagementPage = async ({ params, searchParams }: IProps) =
     // The admin API also returns deleted products. Set here, so a link can't undo it.
     filters.isDeleted = "false";
 
+    // Every product, grouped by category on the page (5 Dec 2026): no scroll
+    // loading, so a category is never cut short. "With variations" is
+    // filtered here, as the API has no such filter.
     const loadList = async (): Promise<{ data: TProduct[]; meta?: TMeta }> => {
-        if (variations === "with") {
-            // Filtered here, over the whole catalogue: one page, nothing left to scroll to.
-            const result = await getEveryVendorProductReq(vendorMongoId, { ...filters, lang: undefined });
-            if (!result.success) return { data: [] };
-            const data = ((result.data || []) as TProduct[]).filter(hasVariations);
-            return { data, meta: { page: 1, limit: data.length, total: data.length, totalPage: 1 } };
-        }
-
-        const productsQuery = queryStringFormatter({
-            vendorId: vendorMongoId,
-            limit: "30",
-            page: "1",
-            ...filters
-        });
-        const { data, meta } = await getAllProducts(productsQuery);
-        return { data, meta: meta! };
+        const result = await getEveryVendorProductReq(vendorMongoId, { ...filters, lang: undefined });
+        if (!result.success) return { data: [] };
+        const all = (result.data || []) as TProduct[];
+        const data = variations === "with" ? all.filter(hasVariations) : all;
+        return { data, meta: { page: 1, limit: data.length, total: data.length, totalPage: 1 } };
     };
 
     const [productsData, everyProduct] = await Promise.all([
