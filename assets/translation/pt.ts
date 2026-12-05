@@ -3833,4 +3833,15 @@ export const pt = {
   cpv_deposit: "depósito",
   cpv_plus_deposit: "mais depósito",
   cpv_addons_failed: "Não foi possível carregar os extras.",
+  // Product card picture marks (5 Dec 2026), same words as the customer app.
+  product_has_addons: "Com extras",
+  product_offer: "Oferta",
+  // Add-on group header: "· 3 options" (5 Dec 2026).
+  addon_options_count: "opções",
+  addon_option_one: "opção",
+  addon_show_options: "Mostrar opções",
+  addon_hide_options: "Ocultar opções",
+  // Variation Management category headers (5 Dec 2026).
+  product_one: "produto",
+  products_count: "produtos",
 };

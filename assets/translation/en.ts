@@ -3804,4 +3804,15 @@ export const en = {
   cpv_deposit: "deposit",
   cpv_plus_deposit: "plus deposit",
   cpv_addons_failed: "Couldn't load the add-ons.",
+  // Product card picture marks (5 Dec 2026), same words as the customer app.
+  product_has_addons: "Add-ons",
+  product_offer: "Offer",
+  // Add-on group header: "· 3 options" (5 Dec 2026).
+  addon_options_count: "options",
+  addon_option_one: "option",
+  addon_show_options: "Show options",
+  addon_hide_options: "Hide options",
+  // Variation Management category headers (5 Dec 2026).
+  product_one: "product",
+  products_count: "products",
 };

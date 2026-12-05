@@ -606,7 +606,9 @@ export function AddProductToVendor({
                                         form={form}
                                     />
                                 )}
-                                <div className="flex justify-start gap-3 pt-6">
+                                {/* Previous / Next on the right (5 Dec 2026); each grays out
+                                    and is disabled at its end (first / last tab). */}
+                                <div className="flex justify-end gap-3 pt-6">
                                     {/* Previous */}
                                     <motion.button
                                         whileHover={activeTab === 0 ? undefined : { scale: 1.02 }}
