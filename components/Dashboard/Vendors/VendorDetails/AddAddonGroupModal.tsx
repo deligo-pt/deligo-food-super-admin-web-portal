@@ -13,7 +13,8 @@ import {
     kindOfOptions,
     sortByName,
     presentText,
-    titleTaken,
+    nameTaken,
+    optionOrderToSave,
     withKind,
     withPrice,
 } from "@/utils/addonGroup";
@@ -55,6 +56,8 @@ import { translateObject } from "@/utils/translation/translationObject";
 import { createAddonGroupValidationSchema } from "@/validations/item/addons.validation";
 import {
     createAdminAddonGroupReq,
+    getAddonGroupReq,
+    reorderAddonOptionsReq,
     updateAddOnsGroup,
 } from "@/services/dashboard/product/product.service";
 
@@ -425,8 +428,11 @@ export default function AddAddonGroupModal({
     });
     const options = form.watch("options") ?? [];
     const watchedTitle = (form.watch(`title.${L}`) as string | undefined) ?? "";
-    // A copy may not keep the original's title, so only Edit skips its own group.
-    const titleIsTaken = titleTaken(allGroups, watchedTitle, isEditMode ? prevValues?._id : undefined);
+    // The name must be unique per store, the title may repeat (backend 5 Dec
+    // 2026). A copy may not keep the original's name, so only Edit skips its
+    // own group. The server's 409 is the final word.
+    const watchedName = (form.watch(`name.${L}`) as string | undefined) ?? "";
+    const nameIsTaken = nameTaken(allGroups, watchedName, L, isEditMode ? prevValues?._id : undefined);
 
     // snapshot of the saved options, used to send ONLY what changed
     const originalBySku = useMemo(() => {
@@ -548,6 +554,13 @@ export default function AddAddonGroupModal({
     // submit handlers
     // ────────────────────────────────────────────────
     const handleError = (result: any, toastId: string | number) => {
+        // 409 GROUP_ALREADY_EXISTS: said at the name box.
+        if (result?.errorKey === "GROUP_ALREADY_EXISTS") {
+            toast.dismiss(toastId);
+            form.setError(`name.${L}`, { message: t("addon_group_name_taken") });
+            form.setFocus(`name.${L}`);
+            return;
+        }
         const errorSources = result?.data?.errorSources;
         if (errorSources?.length > 0) {
             errorSources.forEach((err: any) =>
@@ -559,8 +572,8 @@ export default function AddAddonGroupModal({
     };
 
     const handleCreateGroup = async (data: TAddonGroupForm) => {
-        if (titleTaken(allGroups, data.title?.[L] ?? "")) {
-            toast.error(t("addon_title_taken"));
+        if (nameTaken(allGroups, data.name?.[L] ?? "", L)) {
+            form.setError(`name.${L}`, { message: t("addon_group_name_taken") });
             return;
         }
         const toastId = toast.loading("Creating add-on group...");
@@ -682,8 +695,8 @@ export default function AddAddonGroupModal({
 
     const handleEditGroup = async (data: TAddonGroupForm) => {
         if (!prevValues?._id) return;
-        if (titleTaken(allGroups, data.title?.[L] ?? "", prevValues._id)) {
-            toast.error(t("addon_title_taken"));
+        if (nameTaken(allGroups, data.name?.[L] ?? "", L, prevValues._id)) {
+            form.setError(`name.${L}`, { message: t("addon_group_name_taken") });
             return;
         }
 
@@ -695,13 +708,41 @@ export default function AddAddonGroupModal({
         }
 
         const payload = buildEditPayload(data);
+        // The order on screen (arrows or A→Z): saved with the reorder
+        // endpoint (5 Dec 2026), as an update doesn't reorder.
+        const wantedOrder = sortAz ? sortByName(data.options, L) : data.options;
+        const orderChanged = optionOrderToSave(wantedOrder, prevValues.options ?? [], L) !== null;
+        const groupId = prevValues._id;
 
-        if (Object.keys(payload).length === 0) {
+        /** False when the order couldn't be saved. */
+        const saveOrder = async () => {
+            const fresh = await getAddonGroupReq(groupId);
+            if (!fresh.success || !fresh.data) return false;
+            const order = optionOrderToSave(wantedOrder, (fresh.data as TAddonGroup).options ?? [], L);
+            if (!order) return true;
+            return !!(await reorderAddonOptionsReq(groupId, order, vendorId)).success;
+        };
+
+        if (Object.keys(payload).length === 0 && !orderChanged) {
             toast.info(t("no_changes_to_save") || "No changes to save.");
             return;
         }
 
         const toastId = toast.loading("Updating add-on group...");
+
+        // Only the order changed: no update to send.
+        if (Object.keys(payload).length === 0) {
+            if (await saveOrder()) {
+                toast.success(t("addon_order_saved"), { id: toastId });
+                resetEverything();
+                router.refresh();
+                onOpenChange(false);
+            } else {
+                toast.error(t("addon_order_save_failed"), { id: toastId });
+                router.refresh();
+            }
+            return;
+        }
 
         try {
             const needsTranslation = !!(payload.title || payload.name || payload.options);
@@ -722,6 +763,13 @@ export default function AddAddonGroupModal({
             );
 
             if (result.success) {
+                if (!(await saveOrder())) {
+                    toast.error(t("addon_order_save_failed"), { id: toastId });
+                    resetEverything();
+                    router.refresh();
+                    onOpenChange(false);
+                    return;
+                }
                 toast.success(result.message || "Add-on group updated successfully!", {
                     id: toastId,
                 });
@@ -811,12 +859,6 @@ export default function AddAddonGroupModal({
                             />
                         )}
 
-                        {titleIsTaken && (
-                            <p role="alert" className="-mt-2 text-sm text-destructive" data-testid="addon-title-taken">
-                                {t("addon_title_taken")}
-                            </p>
-                        )}
-
                         {/* Optional group name (backend 24 Nov 2026), under the title. */}
                         {lang === "en" && (
                             <FormField
@@ -830,8 +872,14 @@ export default function AddAddonGroupModal({
                                                 placeholder={t("addon_group_name_placeholder")}
                                                 {...field}
                                                 value={field.value ?? ""}
+                                                aria-invalid={nameIsTaken || undefined}
                                             />
                                         </FormControl>
+                                        {nameIsTaken && (
+                                            <p role="alert" className="text-sm text-destructive" data-testid="addon-name-taken">
+                                                {t("addon_group_name_taken")}
+                                            </p>
+                                        )}
                                         <p className="text-xs text-gray-500">{t("addon_group_name_hint")}</p>
                                         <FormMessage />
                                     </FormItem>
@@ -850,8 +898,14 @@ export default function AddAddonGroupModal({
                                                 placeholder={t("addon_group_name_placeholder")}
                                                 {...field}
                                                 value={field.value ?? ""}
+                                                aria-invalid={nameIsTaken || undefined}
                                             />
                                         </FormControl>
+                                        {nameIsTaken && (
+                                            <p role="alert" className="text-sm text-destructive" data-testid="addon-name-taken">
+                                                {t("addon_group_name_taken")}
+                                            </p>
+                                        )}
                                         <p className="text-xs text-gray-500">{t("addon_group_name_hint")}</p>
                                         <FormMessage />
                                     </FormItem>
@@ -1018,10 +1072,10 @@ export default function AddAddonGroupModal({
                                                 t={t}
                                                 // saved options are deleted from the list page (with confirmation)
                                                 onRemove={opt.sku ? undefined : () => remove(index)}
-                                                // Only when creating: an update doesn't reorder
-                                                // on the API (plan.md §11.7). Moving turns A→Z off.
-                                                onMoveUp={isNewGroup && index > 0 ? () => { setSortAz(false); move(index, index - 1); } : undefined}
-                                                onMoveDown={isNewGroup && index < fields.length - 1 ? () => { setSortAz(false); move(index, index + 1); } : undefined}
+                                                // Create and edit (edit saves it with the reorder
+                                                // endpoint, 5 Dec 2026). Moving turns A→Z off.
+                                                onMoveUp={index > 0 ? () => { setSortAz(false); move(index, index - 1); } : undefined}
+                                                onMoveDown={index < fields.length - 1 ? () => { setSortAz(false); move(index, index + 1); } : undefined}
                                             />
                                         );
                                     })}
@@ -1125,7 +1179,7 @@ export default function AddAddonGroupModal({
                                 type="submit"
                                 className="w-full text-white"
                                 style={{ background: PRIMARY }}
-                                disabled={isSubmitting || titleIsTaken}
+                                disabled={isSubmitting || nameIsTaken}
                             >
                                 {isCloneMode ? t("addon_clone") : isCreateMode ? t("create") : t("update")}
                             </Button>

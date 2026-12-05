@@ -292,6 +292,31 @@ export const updateAddOnsGroup = async (id: string, data: Partial<TAddonGroup>) 
   return result;
 };
 
+/**
+ * Save the order of a group's options (backend 5 Dec 2026). Every option's
+ * sku, inactive ones too, each once — else 400 ADDON_OPTION_ORDER_INVALID;
+ * 409 ADDON_GROUP_CHANGED when the group changed meanwhile.
+ */
+export const reorderAddonOptionsReq = async (addonGroupId: string, optionSkus: string[], vendorId?: string) => {
+  const result = await catchAsync(async () => {
+    const res = await serverFetch.patch(`/add-ons/${addonGroupId}/reorder-options`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ optionSkus }),
+    });
+
+    return await res.json();
+  });
+
+  if (result.success) {
+    revalidateTag("addons", {});
+    if (vendorId) revalidatePath(`/admin/vendor/${vendorId}`);
+  }
+
+  return result;
+};
+
 // Turn one add-on option on or off (the API needs the new state, 25 Nov 2026)
 export const toggleAddOnOptionStatus = async (addonGroupId: string, data: { optionSku: string; isActive: boolean }, vendorId?: string) => {
   const result = await catchAsync(async () => {
