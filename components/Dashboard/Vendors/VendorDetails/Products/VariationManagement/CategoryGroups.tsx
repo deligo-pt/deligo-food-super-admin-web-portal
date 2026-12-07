@@ -28,15 +28,21 @@ export default function CategoryGroups({
 
   const groups = useMemo(() => {
     const byId = new Map<string, { id: string; name: string; products: TProduct[] }>();
+    // A product shows under its main category and every extra one, like
+    // Manage products (7 Dec 2026); it is still one product.
     for (const product of products) {
-      const cat = product.category;
-      const id = cat?._id || NONE;
-      const name =
-        id === NONE
-          ? t("uncategorized")
-          : cat?.name?.[lang as "en" | "pt"] || cat?.name?.en || cat?.name?.pt || t("uncategorized");
-      if (!byId.has(id)) byId.set(id, { id, name, products: [] });
-      byId.get(id)!.products.push(product);
+      const cats = [product.category, ...(product.additionalCategories ?? [])].filter(
+        (cat, i, all) => cat?._id && all.findIndex((c) => c?._id === cat._id) === i,
+      );
+      for (const cat of cats.length ? cats : [undefined]) {
+        const id = cat?._id || NONE;
+        const name =
+          id === NONE
+            ? t("uncategorized")
+            : cat?.name?.[lang as "en" | "pt"] || cat?.name?.en || cat?.name?.pt || t("uncategorized");
+        if (!byId.has(id)) byId.set(id, { id, name, products: [] });
+        byId.get(id)!.products.push(product);
+      }
     }
     return [...byId.values()].sort((a, b) =>
       a.id === NONE ? 1 : b.id === NONE ? -1 : a.name.localeCompare(b.name, lang),

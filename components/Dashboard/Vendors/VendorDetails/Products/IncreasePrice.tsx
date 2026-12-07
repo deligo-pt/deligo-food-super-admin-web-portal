@@ -65,10 +65,16 @@ const IncreasePrice = ({
             groups[cat._id] = { category: cat, products: [] };
         });
 
+        // A product shows under its main category and every extra one, like
+        // Manage products (7 Dec 2026). It stays one product: ticking it in one
+        // category ticks it everywhere, and its price is raised once.
         products.forEach((product) => {
-            const catId = product.category?._id;
-            if (catId && groups[catId]) {
-                groups[catId].products.push(product);
+            const extra = (product.additionalCategories ?? []).map((c) => c?._id);
+            const catIds = [...new Set([product.category?._id, ...extra].filter(
+                (id): id is string => Boolean(id && groups[id]),
+            ))];
+            if (catIds.length) {
+                catIds.forEach((id) => groups[id].products.push(product));
             } else {
                 const fallbackKey = 'uncategorized';
                 if (!groups[fallbackKey]) {
