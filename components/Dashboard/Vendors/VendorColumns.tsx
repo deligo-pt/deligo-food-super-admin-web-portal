@@ -45,7 +45,25 @@ export function getVendorColumns({
                     {t("business_branch_name") || "Business / Branch Name"}
                 </div>
             ),
-            accessor: (row) => row.role === "VENDOR" ? row.businessDetails?.businessName || "N/A" : row.businessDetails?.branchName || "N/A",
+            // A branch shows its own name and, under it, the vendor it belongs to
+            // (`businessName` is the vendor's name on a branch). Sheet row 32.
+            accessor: (row) => {
+                if (row.role === "VENDOR") return row.businessDetails?.businessName || "N/A";
+                const branch = row.businessDetails?.branchName?.trim();
+                const vendor = row.businessDetails?.businessName?.trim();
+                return (
+                    <div className="min-w-0">
+                        <p className={branch ? "font-medium text-gray-900" : "italic text-gray-400"}>
+                            {branch || t("no_branch_name_yet")}
+                        </p>
+                        {vendor && (
+                            <p className="text-xs text-gray-500">
+                                {t("branch_of_vendor").replace("{vendor}", () => vendor)}
+                            </p>
+                        )}
+                    </div>
+                );
+            },
         },
         {
             header: (

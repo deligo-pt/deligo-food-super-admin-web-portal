@@ -199,9 +199,10 @@ const UpdateDiscount = ({
         }
     };
 
-    // Visible checkbox: solid border + white fill when unchecked, brand pink when checked
+    // Same look as the selection boxes on Manage Products (sheet row 10, 8 Dec
+    // 2026): soft brand-pink border when unticked, solid brand pink when ticked.
     const checkboxClass =
-        "h-4 w-4 shrink-0 rounded-[4px] border-2 border-gray-400 bg-white shadow-sm " +
+        "h-5 w-5 shrink-0 rounded-md border-2 border-[#DC3173]/50 bg-white shadow-sm transition-colors hover:border-[#DC3173] " +
         "data-[state=checked]:border-[#DC3173] data-[state=checked]:bg-[#DC3173] data-[state=checked]:text-white";
 
     const getProductImage = (p: TProduct) => p.image || p.images?.[0];

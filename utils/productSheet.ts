@@ -14,6 +14,13 @@
  */
 
 import Papa from "papaparse";
+import {
+  isCategorySheetName,
+  isProductSheetName,
+  looksLikeCategorySheet,
+  readFileCategories,
+  type TFileCategory,
+} from "./importCategories";
 
 export const CSV_COLUMNS = [
   "group_key", "name_en", "name_pt", "description_en", "description_pt",
@@ -282,24 +289,48 @@ export function productsToCsv(products: TSheetProduct[], options: { isRestaurant
 
 const normHeader = (h: string) => h.replace(/^﻿/, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
 
+/** A file's sheets: the products, and the Categories sheet when it has one (Import v3). */
+export type TSheetBook = {
+  products: TCsvRow[];
+  /** Raw rows of the Categories sheet; null when the file has none (CSV, old files). */
+  categories: Record<string, string>[] | null;
+};
+
 /**
- * A CSV or XLSX file → rows keyed by column. XLSX: the first worksheet only,
- * like the server. SheetJS is loaded on demand, so the page doesn't carry it
- * until someone opens a spreadsheet.
+ * A CSV or XLSX file → rows keyed by column. SheetJS is loaded on demand, so
+ * the page doesn't carry it until someone opens a spreadsheet.
+ *
+ * XLSX (Import v3): the Categories sheet is found by its tab name
+ * (Categories / Categorias) or, when renamed, by its columns (a name and a
+ * type, no price or VAT). The products sheet is the one named Products /
+ * Produtos, else the first other sheet. A one-sheet file is all products,
+ * as before. CSV holds one sheet: products only.
  */
-export async function readSheetFile(file: File): Promise<TCsvRow[]> {
+export async function readSheetBook(file: File): Promise<TSheetBook> {
   if (/\.xlsx$/i.test(file.name)) {
     const XLSX = await import("xlsx");
     const workbook = XLSX.read(await file.arrayBuffer());
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    if (!sheet) return [];
-    const [head = [], ...body] = XLSX.utils.sheet_to_json<string[]>(sheet, {
-      header: 1,
-      raw: false,
-      defval: "",
+    const sheets = workbook.SheetNames.map((name) => {
+      const [head = [], ...body] = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets[name], {
+        header: 1,
+        raw: false,
+        defval: "",
+      });
+      const keys = head.map((h) => normHeader(String(h ?? "")));
+      const rows = body.map((r) => Object.fromEntries(keys.map((k, i) => [k, String(r[i] ?? "").trim()])) as Record<string, string>);
+      return { name, keys, rows };
     });
-    const keys = head.map((h) => normHeader(String(h ?? "")));
-    return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, String(r[i] ?? "").trim()])) as TCsvRow);
+    if (!sheets.length) return { products: [], categories: null };
+
+    // A one-sheet file is products only, whatever its tab is called.
+    const named = sheets.findIndex((sh) => isCategorySheetName(sh.name));
+    const catAt = sheets.length < 2 ? -1 : named >= 0 ? named : sheets.findIndex((sh) => looksLikeCategorySheet(sh.keys));
+    const byName = sheets.findIndex((sh, i) => i !== catAt && isProductSheetName(sh.name));
+    const productAt = byName >= 0 ? byName : sheets.findIndex((_, i) => i !== catAt);
+    return {
+      products: productAt >= 0 ? (sheets[productAt].rows as TCsvRow[]) : [],
+      categories: catAt >= 0 ? sheets[catAt].rows : null,
+    };
   }
 
   const { data } = Papa.parse<Record<string, string>>(await file.text(), {
@@ -309,7 +340,12 @@ export async function readSheetFile(file: File): Promise<TCsvRow[]> {
     transformHeader: normHeader,
     transform: (v) => v.trim(),
   });
-  return data as TCsvRow[];
+  return { products: data as TCsvRow[], categories: null };
+}
+
+/** A CSV or XLSX file → its product rows (see `readSheetBook`). */
+export async function readSheetFile(file: File): Promise<TCsvRow[]> {
+  return (await readSheetBook(file)).products;
 }
 
 /* ---------- numbers and booleans as the server reads them ---------- */
@@ -757,13 +793,16 @@ export function localiseSimpleRows(rows: Record<string, string>[], lang: TSheetL
   });
 }
 
-/** Columns a file must have to be read: a name (any language), category, tax rate. */
+/**
+ * Columns a file must have to be read: a name (any language) and category.
+ * `tax_rate` may be left out since Import v3 (D4): an empty VAT is taken from
+ * the category's type, and the editor asks for any that is still missing.
+ */
 export function missingSimpleColumns(columns: string[]): string[] {
   const has = new Set(columns.map((c) => normHeader(c)));
   const missing: string[] = [];
   if (!has.has("name") && !has.has("name_en") && !has.has("name_pt")) missing.push("name");
   if (!has.has("category")) missing.push("category");
-  if (!has.has("tax_rate")) missing.push("tax_rate");
   return missing;
 }
 
@@ -794,6 +833,8 @@ export function applyImportDefaults(
 
 export type TSimpleSheet = {
   products: TSheetProduct[];
+  /** The Categories sheet (Import v3); empty when the file has none. */
+  categories: TFileCategory[];
   /** Data rows in the file (blank rows not counted). */
   rowCount: number;
   /** Required columns the file lacks; when any, `products` is empty. */
@@ -809,17 +850,35 @@ export async function readSimpleSheet(
   lang: TSheetLang,
   { isRestaurant = false }: { isRestaurant?: boolean } = {},
 ): Promise<TSimpleSheet> {
-  const raw = (await readSheetFile(file)) as Record<string, string>[];
-  if (!raw.length) return { products: [], rowCount: 0, missingColumns: [] };
+  const book = await readSheetBook(file);
+  const raw = book.products as Record<string, string>[];
+  // The Categories sheet; a file without one (a CSV) may give each product's
+  // category a type in the `category_type` column instead.
+  const categories = book.categories ? readFileCategories(book.categories) : categoriesFromProductRows(raw);
+  if (!raw.length) return { products: [], categories, rowCount: 0, missingColumns: [] };
   const missingColumns = missingSimpleColumns(Object.keys(raw[0]));
-  if (missingColumns.length) return { products: [], rowCount: raw.length, missingColumns };
+  if (missingColumns.length) return { products: [], categories, rowCount: raw.length, missingColumns };
 
   const rows = localiseSimpleRows(raw, lang).filter((r) => !isBlankRow(r));
   return {
     products: applyImportDefaults(groupCsvRowsToNestedState(rows), { isRestaurant }).map((p) => ({ ...p, lang })),
+    categories,
     rowCount: rows.length,
     missingColumns: [],
   };
+}
+
+/**
+ * A CSV holds one sheet, so its new categories come from the products: a row
+ * whose `category_type` is filled (Food / Drinks) lists its `category` as a
+ * category of the file, like a Categories sheet row. Rows without it use a
+ * category the vendor already has. Row numbers stay the file's.
+ */
+export function categoriesFromProductRows(rows: Record<string, string>[]) {
+  if (!rows.length || !("category_type" in rows[0])) return [];
+  return readFileCategories(
+    rows.map((r): Record<string, string> => ((r.category_type ?? "").trim() ? { category_name: r.category ?? "", type: r.category_type } : {})),
+  );
 }
 
 const TEMPLATE_EXAMPLES = {
@@ -827,39 +886,89 @@ const TEMPLATE_EXAMPLES = {
     drink: "Orange juice", drinkDescription: "Freshly squeezed",
     pizza: "Pizza Margherita", pizzaDescription: "Tomato and mozzarella",
     size: "Size", medium: "Medium", large: "Large", category: "Drinks",
+    foodCategory: "Pizzas", drinkCategory: "Soft drinks", food: "Food", drinks: "Drinks",
+    categoriesSheet: "Categories", productsSheet: "Products",
   },
   pt: {
     drink: "Sumo de laranja", drinkDescription: "Espremido na hora",
     pizza: "Pizza Margherita", pizzaDescription: "Tomate e mozzarella",
     size: "Tamanho", medium: "Média", large: "Grande", category: "Bebidas",
+    foodCategory: "Pizzas", drinkCategory: "Refrigerantes", food: "Comida", drinks: "Bebidas",
+    categoriesSheet: "Categorias", productsSheet: "Produtos",
   },
 } as const;
 
 /**
- * The simple template (plan §9.3) in the vendor's language: a plain product
- * and one with sizes, using one of the vendor's own categories and VAT rates
- * so the example imports as it is. Starts with a BOM so Excel reads
+ * The CSV template (one sheet): the Excel template's Products sheet plus a
+ * `category_type` column after `category` — Food or Drinks for a new
+ * category, empty for one the vendor already has. Same examples as the Excel
+ * one (a drink in "Soft drinks", a pizza with sizes in "Pizzas"), VAT by
+ * type when the vendor has that rate. Starts with a BOM so Excel reads
  * accents correctly.
  */
 export function simpleTemplateCsv({
   lang,
   isRestaurant,
-  category,
-  taxRate,
+  taxRates = [],
 }: {
   lang: TSheetLang;
   isRestaurant: boolean;
-  category?: string;
-  taxRate?: number;
+  taxRates?: number[];
 }): string {
   const x = TEMPLATE_EXAMPLES[lang];
-  const cat = category?.trim() || x.category;
-  const tax = String(taxRate ?? 23);
+  const rate = (wanted: number) => String(taxRates.includes(wanted) ? wanted : (taxRates[0] ?? wanted));
   const rows: Record<string, string>[] = [
-    { name: x.drink, description: x.drinkDescription, category: cat, tax_rate: tax, price: "3.50", stock_quantity: "20" },
-    { group_key: "PIZZA-1", name: x.pizza, description: x.pizzaDescription, category: cat, tax_rate: tax, variation_name: x.size, option_label: x.medium, option_price: "9.50", option_stock: "10" },
+    { name: x.drink, description: x.drinkDescription, category: x.drinkCategory, category_type: x.drinks, tax_rate: rate(23), price: "3.50", stock_quantity: "20" },
+    { group_key: "PIZZA-1", name: x.pizza, description: x.pizzaDescription, category: x.foodCategory, category_type: x.food, tax_rate: rate(13), variation_name: x.size, option_label: x.medium, option_price: "9.50", option_stock: "10" },
     { group_key: "PIZZA-1", variation_name: x.size, option_label: x.large, option_price: "12.00", option_stock: "10" },
   ];
-  const fields = simpleTemplateColumns(isRestaurant);
+  const fields = simpleTemplateColumns(isRestaurant).flatMap((f) => (f === "category" ? [f, "category_type"] : [f]));
   return "\uFEFF" + Papa.unparse({ fields, data: rows.map((r) => fields.map((f) => r[f] ?? "")) });
+}
+
+/** Columns of the Categories sheet (Import v3). */
+export const CATEGORY_SHEET_COLUMNS = ["category_name", "type"] as const;
+
+/**
+ * The Import v3 template (import-categories-plan.md C1): one Excel file,
+ * sheet 1 "Categories" (name + Food / Drinks), sheet 2 "Products" — the
+ * simple sheet, whose examples use the two categories of sheet 1. The VAT of
+ * the examples follows their type (Food 13 %, Drinks 23 %) when the vendor
+ * has that rate. Tab names and examples are in the file language; column
+ * names stay the same in both.
+ */
+export async function simpleTemplateXlsx({
+  lang,
+  isRestaurant,
+  taxRates = [],
+}: {
+  lang: TSheetLang;
+  isRestaurant: boolean;
+  taxRates?: number[];
+}): Promise<Blob> {
+  const XLSX = await import("xlsx");
+  const x = TEMPLATE_EXAMPLES[lang];
+  const rate = (wanted: number) => String(taxRates.includes(wanted) ? wanted : (taxRates[0] ?? wanted));
+
+  const categories = XLSX.utils.aoa_to_sheet([
+    [...CATEGORY_SHEET_COLUMNS],
+    [x.foodCategory, x.food],
+    [x.drinkCategory, x.drinks],
+  ]);
+  categories["!cols"] = [{ wch: 28 }, { wch: 12 }];
+
+  const fields = simpleTemplateColumns(isRestaurant);
+  const rows: Record<string, string>[] = [
+    { name: x.drink, description: x.drinkDescription, category: x.drinkCategory, tax_rate: rate(23), price: "3.50", stock_quantity: "20" },
+    { group_key: "PIZZA-1", name: x.pizza, description: x.pizzaDescription, category: x.foodCategory, tax_rate: rate(13), variation_name: x.size, option_label: x.medium, option_price: "9.50", option_stock: "10" },
+    { group_key: "PIZZA-1", variation_name: x.size, option_label: x.large, option_price: "12.00", option_stock: "10" },
+  ];
+  const products = XLSX.utils.aoa_to_sheet([fields, ...rows.map((r) => fields.map((f) => r[f] ?? ""))]);
+  products["!cols"] = fields.map((f) => ({ wch: f === "name" || f === "description" ? 24 : Math.max(12, f.length + 2) }));
+
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, categories, x.categoriesSheet);
+  XLSX.utils.book_append_sheet(book, products, x.productsSheet);
+  const bytes = XLSX.write(book, { bookType: "xlsx", type: "array" }) as ArrayBuffer;
+  return new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
