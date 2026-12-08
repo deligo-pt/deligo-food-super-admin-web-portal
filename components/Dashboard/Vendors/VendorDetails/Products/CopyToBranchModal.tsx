@@ -14,11 +14,26 @@ import { Building2, Loader2 } from "lucide-react";
 export type Branch = {
     _id?: string;
     userId?: string;
+    status?: string;
     businessDetails?: {
         businessName?: string;
+        branchName?: string;
     };
     name?: string;
 };
+
+/** Only an approved branch can receive products (sheet row 29, 8 Dec 2026). */
+export const isCopyTarget = (branch: Branch) => branch.status === "APPROVED";
+
+/**
+ * A branch's own name. On a branch, `businessName` is its vendor's name, the
+ * same for every branch, so it is only the fallback.
+ */
+export const branchLabel = (branch: Branch) =>
+    branch.businessDetails?.branchName?.trim() ||
+    branch.businessDetails?.businessName?.trim() ||
+    (typeof branch.name === "string" ? branch.name : "") ||
+    "Branch";
 
 interface CopyToBranchModalProps {
     open: boolean;
@@ -47,8 +62,9 @@ export default function CopyToBranchModal({
     isCopying,
     t,
 }: CopyToBranchModalProps) {
+    const eligibleCount = branches.filter(isCopyTarget).length;
     const allSelected =
-        branches.length > 0 && selectedBranchIds.size === branches.length;
+        eligibleCount > 0 && selectedBranchIds.size === eligibleCount;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -77,7 +93,7 @@ export default function CopyToBranchModal({
                             {/* Select All / Clear All */}
                             <div className="flex items-center justify-between pb-2 border-b border-gray-100 mb-1">
                                 <span className="text-xs text-gray-500">
-                                    {selectedBranchIds.size} of {branches.length}{" "}
+                                    {selectedBranchIds.size} of {eligibleCount}{" "}
                                     {t("selected") || "selected"}
                                 </span>
                                 <button
@@ -96,22 +112,23 @@ export default function CopyToBranchModal({
 
                             {branches.map((branch) => {
                                 const bid = branch.userId || branch._id || "";
-                                const name =
-                                    branch.businessDetails?.businessName ||
-                                    branch.name ||
-                                    "Branch";
-                                const isSelected = selectedBranchIds.has(bid);
+                                const name = branchLabel(branch);
+                                const canReceive = isCopyTarget(branch);
+                                const isSelected = canReceive && selectedBranchIds.has(bid);
 
                                 return (
                                     <button
                                         key={bid}
                                         type="button"
-                                        onClick={() => onToggleBranch(bid)}
+                                        onClick={() => canReceive && onToggleBranch(bid)}
+                                        disabled={!canReceive}
                                         className={cn(
                                             "w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-all",
-                                            isSelected
-                                                ? "border-[#DC3173] bg-[#DC3173]/5"
-                                                : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
+                                            !canReceive
+                                                ? "border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed"
+                                                : isSelected
+                                                    ? "border-[#DC3173] bg-[#DC3173]/5"
+                                                    : "border-gray-100 hover:border-gray-200 hover:bg-gray-50"
                                         )}
                                     >
                                         <div
@@ -134,6 +151,11 @@ export default function CopyToBranchModal({
                                             <div className="text-[11px] text-gray-400 font-mono">
                                                 ID: {bid}
                                             </div>
+                                            {!canReceive && (
+                                                <div className="text-[11px] font-medium text-amber-600">
+                                                    {t("branch_not_approved")}
+                                                </div>
+                                            )}
                                         </div>
                                         <div
                                             className={cn(

@@ -68,12 +68,35 @@ import {
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { clearDraft, readDraft, saveDraft, type TSheetDraft } from "./importStorage";
+import CategoriesPanel from "./CategoriesPanel";
+import {
+  categoriesToCreate,
+  categoryKey,
+  categoryState,
+  mergeFileCategories,
+  newCategoryKey,
+  renameCategoryInProducts,
+  validateFileCategories,
+  type TCategoryType,
+  type TFileCategory,
+  type TKnownCategory,
+} from "@/utils/importCategories";
+import { requestTranslations } from "@/utils/translation/requestTranslations";
+import { useRouter } from "next/navigation";
 import SheetPreview from "./SheetPreview";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { TSheetMissing, TSheetTranslateOptions, TSheetTranslation } from "@/utils/sheetTranslate";
 import type { TranslationErrorCode } from "@/types/translation.type";
 
-export type TSheetCategory = { nameEn: string; namePt: string };
+/**
+ * One of the vendor's categories. Switched-off ones come too (a Categories
+ * sheet may reuse one, D3); only active ones are offered. `label` marks a
+ * new one from the file in the picker.
+ */
+export type TSheetCategory = TKnownCategory & { label?: string };
+
+/** What a new category from the file is created with (Import v3, plan C4). */
+export type TNewCategory = { name: { en: string; pt: string }; isActive: true; classification: TCategoryType | null };
 
 /**
  * What to put in the grid:
@@ -83,7 +106,7 @@ export type TSheetCategory = { nameEn: string; namePt: string };
  */
 export type TSheetLoad =
   | { id: number; kind: "failed"; rows: TImportRowError[] }
-  | ({ id: number; kind: "review"; from: TSheetLang } & TSheetTranslation);
+  | ({ id: number; kind: "review"; from: TSheetLang; categories?: TFileCategory[] } & TSheetTranslation);
 
 type TT = (key: string) => string;
 
@@ -99,6 +122,8 @@ type TReview = {
   translated: number;
   error: TranslationErrorCode | null;
   missing: TSheetMissing[];
+  /** The file's Categories sheet, as edited in the panel (Import v3). */
+  categories?: TFileCategory[];
 };
 type TUpdate = (clientId: string, change: (p: TSheetProduct) => TSheetProduct) => void;
 
@@ -122,6 +147,8 @@ interface IProps {
   /** Draft storage key part (per vendor). */
   vendorKey: string;
   load: TSheetLoad | null;
+  /** Creates one of the file's new categories for this vendor (Import v3). */
+  createCategory: (payload: TNewCategory) => Promise<{ success?: boolean; message?: string } | undefined>;
   /** Fills the empty language of every one-language text (translateSheet, bound to the file language). */
   translate: (products: TSheetProduct[], options: TSheetTranslateOptions) => Promise<TSheetTranslation>;
 }
@@ -145,11 +172,15 @@ export default function SheetEditor({
   vendorKey,
   load,
   translate,
+  createCategory,
 }: IProps) {
   // Own radio group per copy: the admin layout renders the page twice (one
   // copy hidden), and two groups with one name untick each other.
   const onDuplicateName = `sheetOnDuplicate-${useId()}`;
+  const router = useRouter();
   const [products, setProducts] = useState<TSheetProduct[]>(() => [emptyProduct()]);
+  /** Creating the file's new categories, before the products upload (plan C4). */
+  const [creating, setCreating] = useState<{ done: number; total: number } | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [touched, setTouched] = useState<Set<string>>(() => new Set());
   const [showAll, setShowAll] = useState(false);
@@ -177,13 +208,39 @@ export default function SheetEditor({
     return () => observer.disconnect();
   }, []);
 
+  /* ----- the file's Categories sheet (Import v3) ----- */
+
+  const fileCats = useMemo(() => review?.categories ?? [], [review]);
+  const setFileCats = useCallback((change: (cats: TFileCategory[]) => TFileCategory[]) => {
+    setReview((prev) => (prev ? { ...prev, categories: change(prev.categories ?? []) } : prev));
+  }, []);
+  const catErrors = useMemo(() => validateFileCategories(fileCats, categories), [fileCats, categories]);
+  const activeCategories = useMemo(() => categories.filter((c) => c.isActive !== false), [categories]);
+  /** The picker: the vendor's active categories, then the file's other ones. */
+  const pickerCategories = useMemo<TSheetCategory[]>(() => {
+    const extra = fileCats
+      .filter((c) => categoryKey(c.name) && !activeCategories.some((a) => [a.nameEn, a.namePt].some((n) => n && categoryKey(n) === categoryKey(c.name))))
+      .filter((c, i, all) => all.findIndex((x) => categoryKey(x.name) === categoryKey(c.name)) === i)
+      .map((c) => ({
+        nameEn: c.name.trim(),
+        namePt: c.name.trim(),
+        label: categoryState(c, categories).kind === "new" ? t("import_cat_option_new") : undefined,
+      }));
+    return [...activeCategories, ...extra];
+  }, [fileCats, activeCategories, categories, t]);
+
   const ctx = useMemo(
     () => ({
-      categoryNames: new Set(categories.flatMap((c) => [c.nameEn, c.namePt]).filter(Boolean).map((n) => n.trim().toLowerCase())),
+      // A product may use one of the vendor's active categories or one from
+      // the file's Categories sheet (created, or reused even when off — D3).
+      categoryNames: new Set([
+        ...activeCategories.flatMap((c) => [c.nameEn, c.namePt]).filter(Boolean).map((n) => n.trim().toLowerCase()),
+        ...fileCats.map((c) => categoryKey(c.name)).filter(Boolean),
+      ]),
       taxRates: new Set(taxRates),
       isRestaurant,
     }),
-    [categories, taxRates, isRestaurant],
+    [activeCategories, fileCats, taxRates, isRestaurant],
   );
 
   const filled = useMemo(() => products.filter((p) => !isBlankProduct(p)), [products]);
@@ -273,6 +330,7 @@ export default function SheetEditor({
       translated: next.translated,
       error: next.error ?? prev?.error ?? null,
       missing: [...(prev?.missing ?? []), ...next.missing],
+      categories: mergeFileCategories(prev?.categories ?? [], next.categories ?? []),
     }));
     setReviewHidden(false);
     window.setTimeout(() => document.getElementById("sheet-review")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
@@ -373,6 +431,78 @@ export default function SheetEditor({
     return c ? (lang === "pt" ? c.namePt || c.nameEn : c.nameEn || c.namePt) : name;
   };
 
+  const renameFileCategory = (key: string, name: string) => {
+    const old = fileCats.find((c) => c.key === key)?.name ?? "";
+    setFileCats((cats) => cats.map((c) => (c.key === key ? { ...c, name, created: false } : c)));
+    // The products that used the old name follow — unless another row still has it.
+    if (categoryKey(old) && !fileCats.some((c) => c.key !== key && categoryKey(c.name) === categoryKey(old))) {
+      setProducts((prev) => renameCategoryInProducts(prev, old, name));
+    }
+  };
+  const setFileCategoryType = (key: string, type: TCategoryType) =>
+    setFileCats((cats) => cats.map((c) => (c.key === key ? { ...c, type, rawType: type } : c)));
+  const removeFileCategory = (key: string) => setFileCats((cats) => cats.filter((c) => c.key !== key));
+  const addFileCategory = () => {
+    const key = newCategoryKey();
+    setFileCats((cats) => [...cats, { key, name: "", type: "", rawType: "", row: 0 }]);
+    // The admin layout renders the page twice: focus the visible copy.
+    window.setTimeout(() => {
+      const inputs = document.querySelectorAll<HTMLInputElement>(`[data-cat="${key}"] input`);
+      [...inputs].find((el) => el.offsetParent)?.focus();
+    }, 50);
+  };
+
+  /**
+   * Plan C4: creates the file's new categories for this vendor, one by one
+   * in sheet order (D1), names translated like the products. Stops — before
+   * any product is sent — when one can't be made; the ones made are then
+   * "created", so a retry never makes them twice. True when all are there.
+   */
+  const createFileCategories = async (): Promise<boolean> => {
+    const toCreate = categoriesToCreate(fileCats, categories);
+    if (!toCreate.length) return true;
+    const from: TSheetLang = review?.from ?? fileLang;
+    const names = toCreate.map((c) => c.name.trim());
+    setCreating({ done: 0, total: toCreate.length });
+    const reply = await requestTranslations({
+      texts: names,
+      sourceLang: from === "en" ? "EN" : "PT",
+      targetLang: from === "en" ? "PT" : "EN",
+    });
+    let other = names;
+    if (reply.ok && reply.translations.length === names.length) {
+      other = reply.translations.map((x, i) => x?.trim() || names[i]);
+    } else if (
+      !window.confirm(fillVars(t("import_cats_translate_failed"), { other: t(from === "en" ? "import_lang_pt" : "import_lang_en") }))
+    ) {
+      setCreating(null);
+      return false;
+    }
+
+    const made = new Set<string>();
+    const failed: string[] = [];
+    for (let i = 0; i < toCreate.length; i++) {
+      const c = toCreate[i];
+      const name = from === "en" ? { en: names[i], pt: other[i] } : { en: other[i], pt: names[i] };
+      const res = await createCategory({ name, isActive: true, classification: c.type || null });
+      if (res?.success) made.add(c.key);
+      else failed.push(res?.message ? `${names[i]} (${res.message})` : names[i]);
+      setCreating({ done: i + 1, total: toCreate.length });
+    }
+    setCreating(null);
+    if (made.size) {
+      setFileCats((cats) => cats.map((c) => (made.has(c.key) ? { ...c, created: true } : c)));
+      toast.success(countText(t, "import_cats_created", made.size));
+      // The page reloads the vendor's categories, so the new ones are known.
+      router.refresh();
+    }
+    if (failed.length) {
+      toast.error(fillVars(t("import_cats_create_failed"), { names: failed.join(", ") }), { duration: 12000 });
+      return false;
+    }
+    return true;
+  };
+
   const setForAll = (change: Parameters<typeof applyToAllProducts>[1]) => {
     setProducts((prev) => applyToAllProducts(prev, change));
     toast.success(countText(t, "sheet_set_all_done", filled.length));
@@ -445,6 +575,13 @@ export default function SheetEditor({
       toast.error(t("sheet_nothing_to_import"));
       return;
     }
+    if (catErrors.size) {
+      setShowAll(true);
+      toast.error(t("import_cats_fix_errors"));
+      const panels = document.querySelectorAll<HTMLElement>("#sheet-categories");
+      [...panels].find((el) => el.offsetParent)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     if (errors.size) {
       setShowAll(true);
       // Open the details of products whose problem is in there.
@@ -472,6 +609,11 @@ export default function SheetEditor({
         return;
       }
       ready = translated;
+    }
+    // Plan C4: the file's new categories first; nothing is sent if one fails.
+    if (!(await createFileCategories())) {
+      setSubmitting(false);
+      return;
     }
     // No status in the editor: everything it imports is Active (the vendor
     // hides a product later on its own page).
@@ -610,6 +752,21 @@ export default function SheetEditor({
         </p>
       </div>
 
+      {fileCats.length > 0 && (
+        <CategoriesPanel
+          t={t}
+          categories={fileCats}
+          known={categories}
+          errors={catErrors}
+          showAll={showAll}
+          disabled={submitting}
+          onRename={renameFileCategory}
+          onType={setFileCategoryType}
+          onRemove={removeFileCategory}
+          onAdd={addFileCategory}
+        />
+      )}
+
       {filled.length >= 2 && <SetForAll t={t} count={filled.length} onApply={setForAll} />}
 
       <p className="mb-3 flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
@@ -645,7 +802,7 @@ export default function SheetEditor({
                 t={t}
                 lang={lang}
                 isRestaurant={isRestaurant}
-                categories={categories}
+                categories={pickerCategories}
                 taxRates={taxRates}
                 update={update}
                 toggle={toggle}
@@ -716,7 +873,9 @@ export default function SheetEditor({
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#DC3173] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#B02458] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />}
-          {translating && submitting
+          {creating
+            ? fillVars(t("import_creating_categories"), { done: creating.done, total: creating.total })
+            : translating && submitting
             ? fillVars(t("sheet_translating_before_import"), { done: translating.done, total: translating.total })
             : submitting
               ? t("import_uploading")
@@ -941,6 +1100,7 @@ const SheetRow = memo(function SheetRow({
             {categories.map((c) => (
               <option key={c.nameEn || c.namePt} value={c.nameEn || c.namePt}>
                 {(lang === "pt" ? c.namePt || c.nameEn : c.nameEn || c.namePt) ?? ""}
+                {c.label ? ` ${c.label}` : ""}
               </option>
             ))}
             {!matched && p.category.trim() && <option value={p.category}>{p.category}</option>}

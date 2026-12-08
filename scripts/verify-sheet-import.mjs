@@ -7,7 +7,21 @@
  * No token, no network: `/api/translate` is a stub.
  */
 
-import { fileURLToPath } from "node:url";
+import { register } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+// productSheet.ts imports ./importCategories without ".ts" (Import v3); add it under bare Node.
+register(
+  "data:text/javascript," +
+    encodeURIComponent(`
+export async function resolve(spec, ctx, next) {
+  if (/^\\.\\.?\\//.test(spec) && !/\\.[cm]?[jt]s$/.test(spec)) {
+    try { return await next(spec + ".ts", ctx); } catch {}
+  }
+  return next(spec, ctx);
+}`),
+  pathToFileURL("./"),
+);
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -93,7 +107,8 @@ section("1. Reading a one-language file");
   const both = sheet.localiseSimpleRows([{ name: "Plain", name_pt: "Já escrito" }], "pt")[0];
   check("a filled language column wins over the plain one", both.name_pt === "Já escrito" && !("name" in both), J(both));
   const missing = await sheet.readSimpleSheet(csvFile("name,price\nTea,1"), "en");
-  check("missing category / tax_rate reported", J(missing.missingColumns) === J(["category", "tax_rate"]) && missing.products.length === 0, J(missing.missingColumns));
+  // Import v3 (D4): tax_rate may be left out — an empty VAT follows the category's type.
+  check("missing category reported (tax_rate optional since Import v3)", J(missing.missingColumns) === J(["category"]) && missing.products.length === 0, J(missing.missingColumns));
   const empty = await sheet.readSimpleSheet(csvFile("name,category,tax_rate\n"), "en");
   check("header-only file: no products, no missing columns", empty.products.length === 0 && empty.missingColumns.length === 0);
 }
@@ -203,12 +218,17 @@ section("2. Translating");
 
 section("3. The simple template");
 {
-  const pt = sheet.simpleTemplateCsv({ lang: "pt", isRestaurant: true, category: "Bebidas", taxRate: 13 });
+  const pt = sheet.simpleTemplateCsv({ lang: "pt", isRestaurant: true, taxRates: [23, 13, 6, 0] });
   const file = csvFile(pt);
   const read = await sheet.readSimpleSheet(file, "pt", { isRestaurant: true });
   check("template starts with a BOM (Excel reads accents)", pt.charCodeAt(0) === 0xfeff);
   check("PT template reads back as 2 products in Portuguese", read.products.length === 2 && read.products[1].variations[0].namePt === "Tamanho", J(read.products.map((p) => p.namePt)));
-  check("template uses the vendor's category and VAT", read.products.every((p) => p.category === "Bebidas" && p.taxRate === "13"));
+  check("CSV template: drink 23 % in Refrigerantes, pizza 13 % in Pizzas", J(read.products.map((p) => [p.category, p.taxRate])) === J([["Refrigerantes", "23"], ["Pizzas", "13"]]), J(read.products.map((p) => [p.category, p.taxRate])));
+  check("CSV template: category_type gives the file's categories", J(read.categories.map((c) => [c.name, c.type])) === J([["Refrigerantes", "DRINKS"], ["Pizzas", "FOOD"]]), J(read.categories));
+  const mixed = await sheet.readSimpleSheet(csvFile("name,category,category_type,tax_rate,price\nA,Wraps,Food,,2\nB,BURGERS,,23,3\nC,Wraps,Food,,4\nD,Shakes,Snack,,5"), "en");
+  check("CSV: only typed rows list a category, once each; a bad type is kept to fix", J(mixed.categories.map((c) => [c.name, c.type, c.row])) === J([["Wraps", "FOOD", 2], ["Shakes", "", 5]]), J(mixed.categories));
+  const plain = await sheet.readSimpleSheet(csvFile("name,category,tax_rate,price\nA,BURGERS,23,2"), "en");
+  check("CSV without category_type: no file categories", plain.categories.length === 0 && plain.products.length === 1);
   const en = sheet.simpleTemplateCsv({ lang: "en", isRestaurant: false });
   check("EN shop template has stock columns and an English example", /stock_quantity/.test(en) && /Orange juice/.test(en));
 }

@@ -188,6 +188,16 @@ export default function ProductVariationCard({ product, businessTypeSlug, t, ven
             <h3 className="text-base font-bold text-gray-900 truncate">
               {product.name?.[lang]}
             </h3>
+            {/* Inactive products are not in Menu & Items / the Active list,
+                so say so here (sheet rows 36/39). */}
+            {product.meta?.status === "INACTIVE" && (
+              <span
+                title={t("vm_inactive_hint")}
+                className="shrink-0 rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500"
+              >
+                {t("vm_inactive_badge")}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 mt-1.5">
             {variationCount > 0 ? (

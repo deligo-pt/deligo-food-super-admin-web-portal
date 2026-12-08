@@ -152,9 +152,24 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
   const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
   const [showClearOverrideDialog, setShowClearOverrideDialog] = useState(false);
 
+  // A branch (SUB_VENDOR) is named by its `branchName`; on a branch,
+  // `businessName` is its vendor's name and `name` is the branch owner.
+  // Sheet row 31: approving a branch must name the branch, not the owner.
+  const isBranch = vendor?.role === "SUB_VENDOR";
+  const ownerName = [vendor?.name?.firstName, vendor?.name?.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const branchDisplayName =
+    vendor?.businessDetails?.branchName?.trim() ||
+    vendor?.businessDetails?.businessName?.trim() ||
+    ownerName;
+
   useVendorTopbarTitle(
-    vendor?.businessDetails?.businessName ||
-    vendor?.businessDetails?.branchName,
+    isBranch
+      ? branchDisplayName
+      : vendor?.businessDetails?.businessName ||
+      vendor?.businessDetails?.branchName,
   );
 
   const hasActiveOverride = Boolean(
@@ -316,9 +331,20 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
             )}
             <div>
               <h1 className="text-2xl font-bold">
-                {vendor?.name?.firstName || "N/"}{" "}
-                {vendor?.name?.lastName || "A"}
+                {isBranch ? (
+                  branchDisplayName || "N/A"
+                ) : (
+                  <>
+                    {vendor?.name?.firstName || "N/"}{" "}
+                    {vendor?.name?.lastName || "A"}
+                  </>
+                )}
               </h1>
+              {isBranch && ownerName && (
+                <p className="opacity-90">
+                  {t("owner")}: {ownerName}
+                </p>
+              )}
               <p className="opacity-90">{vendor?.email}</p>
               {vendor?.contactNumber && (
                 <p className="opacity-90">{formatPtPhone(vendor?.contactNumber)}</p>
@@ -914,7 +940,7 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
           approveStatus as "APPROVED" | "REJECTED" | "BLOCKED" | "UNBLOCKED"
         }
         userId={vendor.userId}
-        userName={`${vendor?.name?.firstName} ${vendor?.name?.lastName}`}
+        userName={isBranch ? branchDisplayName : `${vendor?.name?.firstName} ${vendor?.name?.lastName}`}
       />
       <DeleteModal
         open={showDeleteModal}

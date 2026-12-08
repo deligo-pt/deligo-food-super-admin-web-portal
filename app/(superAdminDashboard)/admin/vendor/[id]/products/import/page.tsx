@@ -20,7 +20,9 @@ const ImportProductsPage = async ({ params }: { params: Promise<{ id: string }> 
   const { id } = await params;
 
   const vendor: TVendor = await getSingleVendorReq(id);
-  const query = queryStringFormatter({ vendorId: vendor?._id, isActive: true, limit: "200" });
+  // Switched-off categories too: a Categories sheet that names one reuses it
+  // (Import v3, D3). Only the active ones are offered.
+  const query = queryStringFormatter({ vendorId: vendor?._id, limit: "500" });
   const [categories, taxes] = await Promise.all([getAllProductCategories(query), getAllTaxes()]);
 
   // The signed-in admin, so a saved import job is only resumed by the admin who started it.
@@ -42,8 +44,13 @@ const ImportProductsPage = async ({ params }: { params: Promise<{ id: string }> 
       vendorName={vendor?.businessDetails?.businessName || vendorUserId}
       isRestaurant={vendor?.businessDetails?.businessTypeSlug === "restaurant"}
       categories={((categories?.data ?? []) as TProductCategory[])
-        .filter((c) => c?.isActive !== false && (c?.name?.en || c?.name?.pt))
-        .map((c) => ({ nameEn: c.name?.en ?? "", namePt: c.name?.pt ?? "" }))}
+        .filter((c) => !c?.isDeleted && (c?.name?.en || c?.name?.pt))
+        .map((c) => ({
+          nameEn: c.name?.en ?? "",
+          namePt: c.name?.pt ?? "",
+          isActive: c.isActive !== false,
+          classification: c.classification ?? null,
+        }))}
       taxRates={Array.from(
         new Set(
           ((taxes?.data ?? []) as (TTax & { isActive?: boolean })[])

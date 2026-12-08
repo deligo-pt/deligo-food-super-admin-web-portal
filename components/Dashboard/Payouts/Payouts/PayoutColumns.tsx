@@ -11,6 +11,7 @@ import { USER_ROLE } from "@/consts/user.const";
 import { TPayout } from "@/types/payout.type";
 import { downloadFileFromAnyLink } from "@/utils/downloadFromLink";
 import { formatPrice } from "@/utils/formatPrice";
+import { payoutNet } from "@/utils/payoutNet";
 import { format } from "date-fns";
 import {
     CalendarCheck,
@@ -144,7 +145,8 @@ export function getPayoutColumns({
                     {t("amount")}
                 </div>
             ),
-            accessor: (payout) => `€${formatPrice(Number(payout.amount) || 0)}`,
+            // The net payout (sum of the orders' netPayout), not `amount`, which leaves out the SDR refund.
+            accessor: (payout) => `€${formatPrice(payoutNet(payout))}`,
         },
         {
             header: (

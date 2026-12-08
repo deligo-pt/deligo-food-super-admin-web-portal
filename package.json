@@ -9,6 +9,7 @@
     "lint": "eslint",
     "verify:two-for-one": "node --experimental-strip-types --no-warnings scripts/verify-two-for-one.mjs",
     "verify:product-kind": "node --experimental-strip-types --no-warnings scripts/verify-product-kind.mjs",
+    "verify:import-categories": "node --experimental-strip-types --no-warnings scripts/verify-import-categories.mjs",
     "verify:sheet-import": "node --experimental-strip-types --no-warnings scripts/verify-sheet-import.mjs",
     "verify:addon-group": "node --experimental-strip-types --no-warnings scripts/verify-addon-group.mjs",
     "verify:pt-phone": "node --experimental-strip-types --no-warnings scripts/verify-pt-phone.mjs"

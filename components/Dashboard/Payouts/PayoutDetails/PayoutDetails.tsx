@@ -15,6 +15,7 @@ import {
   TPayoutRider,
 } from "@/types/payout.type";
 import { formatPrice } from "@/utils/formatPrice";
+import { payoutNet } from "@/utils/payoutNet";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
 import {
@@ -222,7 +223,7 @@ export default function PayoutDetails({
                   {t("payout_amount")}
                 </p>
                 <p className="text-5xl font-extrabold text-gray-900">
-                  €{formatPrice(payout.amount)}
+                  €{formatPrice(payoutNet(payout))}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <PaymentMethodBadge method={payout.paymentMethod} />

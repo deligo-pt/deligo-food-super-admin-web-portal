@@ -40,7 +40,7 @@ import {
   getAllBranches,
 } from "@/services/dashboard/vendor/vendor.service";
 import { queryStringFormatter } from "@/utils/formatter";
-import CopyToBranchModal from "./CopyToBranchModal";
+import CopyToBranchModal, { isCopyTarget, type Branch } from "./CopyToBranchModal";
 import { countText } from "@/utils/bulkErrors";
 import BulkDeleteDialog from "./BulkDeleteDialog";
 import { useVendorTopbarTitle } from "@/hooks/useVendorTopbarTitle";
@@ -59,15 +59,6 @@ interface IProps {
 }
 
 const sortFields = ["alphaNameAZ", "alphaNameZA"] as SortOptionKey[];
-
-type Branch = {
-  _id?: string;
-  userId?: string;
-  businessDetails?: {
-    businessName?: string;
-  };
-  name?: string;
-};
 
 export default function ProductsSection({
   productsData,
@@ -318,6 +309,85 @@ export default function ProductsSection({
     });
   };
 
+  // ── select all in one category (sheet row 15, 8 Dec 2026) ─────────
+  // The list loads every category page by page, so a category can still be
+  // partly loaded: its remaining products are then read from the server
+  // (same tab/search as the list, sorted by _id so pages never overlap).
+  const [selectingCategoryId, setSelectingCategoryId] = useState<string | null>(null);
+  // Ids read from the server per category, so "Deselect all" also drops the
+  // ones not loaded yet.
+  const categoryFetchedIds = useRef<Record<string, string[]>>({});
+
+  const isCategoryFullySelected = (categoryProducts: TProduct[]) =>
+    categoryProducts.length > 0 &&
+    categoryProducts.every((p) => selectedIds.has(getId(p)));
+
+  const fetchCategoryIds = async (categoryId: string): Promise<string[]> => {
+    const ids: string[] = [];
+    let currentPage = 1;
+    let totalPages = 1;
+    do {
+      const params = new URLSearchParams(searchParams.toString());
+      if (params.get("sdr.applicable") === "true") {
+        params.delete("meta.status");
+      } else {
+        const status = params.get("meta.status") || "ACTIVE";
+        if (status === "ALL") params.delete("meta.status");
+        else params.set("meta.status", status);
+      }
+      params.delete("sort");
+      params.delete("sortOption");
+      params.set("sortBy", "_id");
+      params.set("vendorId", vendorMongoId);
+      params.set("category", categoryId);
+      params.set("page", String(currentPage));
+      params.set("limit", "100");
+
+      const result = await getAllProducts(params.toString());
+      if (!result?.success) throw new Error(result?.message || "Failed to load products");
+      const list: TProduct[] = Array.isArray(result?.data)
+        ? result.data
+        : result?.data?.data || [];
+      const newMeta: TMeta | undefined = result?.meta || result?.data?.meta;
+      list.forEach((p) => ids.push(getId(p)));
+      totalPages = newMeta?.totalPage || 1;
+      currentPage++;
+    } while (currentPage <= totalPages);
+    return ids;
+  };
+
+  const toggleCategory = async (categoryId: string, categoryProducts: TProduct[]) => {
+    const loadedIds = categoryProducts.map(getId);
+
+    if (isCategoryFullySelected(categoryProducts)) {
+      const drop = new Set([...loadedIds, ...(categoryFetchedIds.current[categoryId] ?? [])]);
+      setSelectAllMode(false);
+      setSelectedIds((prev) => new Set([...prev].filter((id) => !drop.has(id))));
+      return;
+    }
+
+    let ids = loadedIds;
+    // "uncategorized" is no real category: only what is loaded can be picked.
+    if (hasMore && categoryId !== "uncategorized") {
+      setSelectingCategoryId(categoryId);
+      try {
+        // Products shown here through an extra category stay picked too.
+        const fetched = await fetchCategoryIds(categoryId);
+        categoryFetchedIds.current[categoryId] = fetched;
+        ids = Array.from(new Set([...fetched, ...loadedIds]));
+      } catch (err) {
+        console.error(err);
+        toast.error(t("select_all_products_failed"));
+        return;
+      } finally {
+        setSelectingCategoryId(null);
+      }
+    }
+
+    setSelectAllMode(false);
+    setSelectedIds((prev) => new Set([...prev, ...ids]));
+  };
+
   const clearSelection = () => {
     setSelectedIds(new Set());
     setSelectAllMode(false);
@@ -354,7 +424,11 @@ export default function ProductsSection({
         params.set("vendorId", vendorMongoId);
         params.set("page", String(currentPage));
         params.set("limit", "100");
-        if (!params.get("sortBy")) params.set("sortBy", "name");
+        // Only ids are collected, so order is free: `_id` never ties, where
+        // name (or createdAt) can make pages overlap and skip products.
+        params.delete("sort");
+        params.delete("sortOption");
+        params.set("sortBy", "_id");
 
         const result = await getAllProducts(params.toString());
         const list: TProduct[] = Array.isArray(result?.data)
@@ -442,7 +516,8 @@ export default function ProductsSection({
         payload.productIds = Array.from(selectedIds);
       }
 
-      if (selectedBranchIds.size === branches.length && branches.length > 0) {
+      const copyTargets = branches.filter(isCopyTarget);
+      if (selectedBranchIds.size === copyTargets.length && copyTargets.length > 0) {
         payload.copyToAllTargetSubVendors = true;
       } else {
         payload.targetSubVendorIds = Array.from(selectedBranchIds);
@@ -938,9 +1013,27 @@ export default function ProductsSection({
                     >
                       <div className="p-2">
                         <div className="flex items-center justify-between mb-4">
-                          <h2 className="text-xl font-bold text-gray-800 uppercase tracking-wide">
-                            {getCategoryName(group.category)}
-                          </h2>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <h2 className="text-xl font-bold text-gray-800 uppercase tracking-wide truncate">
+                              {getCategoryName(group.category)}
+                            </h2>
+                            {/* In "All products" every card is already ticked. */}
+                            {isSelectionMode && !selectAllMode && count > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => toggleCategory(id, group.products)}
+                                disabled={selectingCategoryId !== null}
+                                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-60"
+                              >
+                                {selectingCategoryId === id && (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                )}
+                                {isCategoryFullySelected(group.products)
+                                  ? t("deselect_all")
+                                  : t("select_all")}
+                              </button>
+                            )}
+                          </div>
                           <span className="text-sm text-gray-500">
                             {hasMore && count === 0 ? (
                               <Loader2 className="h-4 w-4 animate-spin inline text-[#DC3173]" />
@@ -1085,8 +1178,9 @@ export default function ProductsSection({
         selectedBranchIds={selectedBranchIds}
         onToggleBranch={toggleBranch}
         onSelectAllBranches={() => {
+          // Only approved branches can receive products.
           const allIds = new Set(
-            branches.map((b) => b.userId || b._id || "").filter(Boolean)
+            branches.filter(isCopyTarget).map((b) => b.userId || b._id || "").filter(Boolean)
           );
           setSelectedBranchIds(allIds);
         }}
