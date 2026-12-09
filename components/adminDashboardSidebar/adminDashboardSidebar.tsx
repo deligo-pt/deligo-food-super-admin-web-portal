@@ -161,6 +161,7 @@ export default function Sidebar({ open, setOpen, admin }: IProps) {
         { name: t("all_customers"), path: "/admin/all-customers" },
         { name: t("active_customers"), path: "/admin/active-customers" },
         { name: t("blocked_customers"), path: "/admin/blocked-customers" },
+        { name: t("unverified_customers"), path: "/admin/unverified-customers" },
         { name: t("customer_spends"), path: "/admin/customer-spends" },
         { name: t("customer_feedback"), path: "/admin/customer-feedback" },
       ],
