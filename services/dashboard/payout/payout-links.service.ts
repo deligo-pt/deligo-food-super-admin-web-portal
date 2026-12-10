@@ -1,5 +1,6 @@
 "use server";
 
+import { getSingleFleetManagerReq } from "@/services/dashboard/fleet-manager/fleet-manager.service";
 import { getSingleDeliveryPartnerReq } from "@/services/dashboard/delivery-partner/delivery-partner.service";
 import { getSingleOrderReq } from "@/services/dashboard/order/order.service";
 import { getSingleVendorReq } from "@/services/dashboard/vendor/vendor.service";
@@ -86,4 +87,23 @@ export const withVendorShopNames = async (payouts: TPayout[]): Promise<TPayout[]
       ? { ...p, userId: { ...p.userId, shopName: names[p.userId.userId] } }
       : p,
   );
+};
+
+/**
+ * One payout with its business name, for the settle page title: vendors and
+ * branches get `shopName` (withVendorShopNames), fleet managers get
+ * `businessName` from GET /fleet-managers/:userId. Riders have no business,
+ * so the page shows their own name. A failed lookup changes nothing.
+ */
+export const withBusinessName = async (payout: TPayout): Promise<TPayout> => {
+  if (!payout?.payoutId || !payout.userId?.userId) return payout;
+  if (payout.userModel === "Vendor") return (await withVendorShopNames([payout]))[0];
+  if (payout.userModel === "FleetManager") {
+    const result = await getSingleFleetManagerReq(payout.userId.userId);
+    const name = result?.success
+      ? result.data?.businessDetails?.businessName?.trim()
+      : undefined;
+    if (name) return { ...payout, userId: { ...payout.userId, businessName: name } };
+  }
+  return payout;
 };

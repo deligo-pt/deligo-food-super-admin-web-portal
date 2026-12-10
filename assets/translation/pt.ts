@@ -987,6 +987,9 @@ export const pt = {
   payout_proof_required: "O comprovante de pagamento é obrigatório",
   bank_reference_id_required: "O ID de referência bancária é obrigatório",
   open_pdf: "Abrir PDF",
+  payout_invoice: "Fatura",
+  download_invoice: "Descarregar fatura",
+  payout_invoice_hint: "A fatura deste pagamento liquidado (PDF).",
   pdf_document: "Documento PDF",
   submit_settlement: "Enviar Liquidação",
 

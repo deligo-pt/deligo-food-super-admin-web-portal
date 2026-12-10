@@ -982,6 +982,9 @@ export const en = {
   payout_proof_required: "Payout proof is required",
   bank_reference_id_required: "Bank Reference ID is required",
   open_pdf: "Open PDF",
+  payout_invoice: "Invoice",
+  download_invoice: "Download invoice",
+  payout_invoice_hint: "The invoice for this settled payout (PDF).",
   pdf_document: "PDF document",
   submit_settlement: "Submit Settlement",
 

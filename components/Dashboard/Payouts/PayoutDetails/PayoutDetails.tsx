@@ -24,6 +24,7 @@ import {
   CalendarMinus,
   CalendarPlus,
   CreditCard,
+  Download,
   ExternalLink,
   FileText,
   ImageIcon,
@@ -386,6 +387,47 @@ export default function PayoutDetails({
               </div>
             </div>
           </motion.div>
+
+          {/* Invoice (created by the backend once the payout is settled) */}
+          {payout.invoiceUrl && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.12 }}
+              className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-[#DC3173]/10 rounded-xl text-[#DC3173]">
+                    <FileText size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold text-gray-900">
+                      {t("payout_invoice")}
+                    </h2>
+                    <p className="text-xs text-gray-500">{t("payout_invoice_hint")}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={payout.invoiceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 text-sm text-[#DC3173] font-medium hover:underline"
+                  >
+                    <ExternalLink size={14} />
+                    {t("open_pdf")}
+                  </a>
+                  <Button asChild className="bg-[#DC3173] hover:bg-[#DC3173]/90">
+                    <a href={`/api/payout-invoice/${encodeURIComponent(payout.payoutId)}`}>
+                      <Download size={16} />
+                      {t("download_invoice")}
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
 
           {/* Payout Proof */}
           {payout.payoutProof && (

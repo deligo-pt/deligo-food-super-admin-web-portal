@@ -38,6 +38,13 @@ export default function PayoutSettlement({ payout }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Business name first (shop, branch or fleet company), else the person's name.
+  const recipientName =
+    payout.userId?.shopName ||
+    payout.userId?.businessName ||
+    [payout.userId?.name?.firstName, payout.userId?.name?.lastName]
+      .filter(Boolean)
+      .join(" ");
 
   const [bankRefId, setBankRefId] = useState("");
   const [remarks, setRemarks] = useState("");
@@ -203,7 +210,11 @@ export default function PayoutSettlement({ payout }: IProps) {
 
         {/* Header */}
         <TitleHeader
-          title={t("final_settlement")}
+          title={
+            recipientName
+              ? `${t("final_settlement")} — ${recipientName}`
+              : t("final_settlement")
+          }
           subtitle={t("submit_proof_bank_reference_finalize")}
         />
 
