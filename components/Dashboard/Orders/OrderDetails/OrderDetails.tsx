@@ -39,15 +39,6 @@ interface IProps {
   ratingsLoaded?: boolean;
 }
 
-// Nothing follows these, so the last step of such an order has no time taken.
-const FINAL_STATUSES = [
-  "DELIVERED",
-  "PICKED_UP_BY_CUSTOMER",
-  "NO_SHOW",
-  "CANCELED",
-  "REJECTED",
-];
-
 const formatDate = (
   date?: string | null,
   pattern = "dd MMM yyyy, hh:mm a",
@@ -689,12 +680,6 @@ export default function OrderDetails({
                 <div className="space-y-3 pl-2 border-l-2 border-gray-100 ml-2">
                   {order.statusHistory.map((history, idx) => {
                     const status = (history.status || "").toUpperCase();
-                    const next = order.statusHistory[idx + 1];
-                    const timeTaken = next
-                      ? durationLabel(history.timestamp, next.timestamp)
-                      : FINAL_STATUSES.includes(status)
-                        ? null
-                        : t("step_in_progress");
 
                     let actorLabel: string | null = null;
                     let actorName: string | null = null;
@@ -732,15 +717,6 @@ export default function OrderDetails({
                             <span className="font-semibold text-gray-900">
                               {history.status?.replace(/_/g, " ")}
                             </span>
-                            {timeTaken && (
-                              <span
-                                title={t("time_taken")}
-                                className="inline-flex items-center gap-1 rounded-full bg-[#DC3173]/10 px-2 py-0.5 text-[11px] font-medium text-[#DC3173] whitespace-nowrap"
-                              >
-                                <ClockIcon className="w-3 h-3" />
-                                {timeTaken}
-                              </span>
-                            )}
                           </div>
                           <span className="text-xs text-gray-400 whitespace-nowrap">
                             {formatDate(
