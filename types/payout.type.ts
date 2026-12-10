@@ -76,6 +76,8 @@ export type TPayout = {
   };
 
   amount: number;
+  /** SDR refund booked on the payout itself (newer payouts), not on the orders. */
+  sdrAmount?: number;
   status: "PENDING" | "PAID" | "PROCESSING";
   paymentMethod: "BANK_TRANSFER" | "MOBILE_BANKING" | "CASH";
 
