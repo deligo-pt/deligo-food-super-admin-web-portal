@@ -15,6 +15,7 @@ import {
   TPayoutRider,
 } from "@/types/payout.type";
 import { formatPrice } from "@/utils/formatPrice";
+import { generatePayoutInvoicePDF } from "@/utils/pdf/payoutInvoicePdf";
 import { payoutNet } from "@/utils/payoutNet";
 import { format } from "date-fns";
 import { motion } from "framer-motion";
@@ -388,8 +389,8 @@ export default function PayoutDetails({
             </div>
           </motion.div>
 
-          {/* Invoice (created by the backend once the payout is settled) */}
-          {payout.invoiceUrl && (
+          {/* Invoice — made here from this payout's data (utils/pdf/payoutInvoicePdf.ts) */}
+          {!!payout.includedOrders?.length && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -408,23 +409,13 @@ export default function PayoutDetails({
                     <p className="text-xs text-gray-500">{t("payout_invoice_hint")}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <a
-                    href={payout.invoiceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-sm text-[#DC3173] font-medium hover:underline"
-                  >
-                    <ExternalLink size={14} />
-                    {t("open_pdf")}
-                  </a>
-                  <Button asChild className="bg-[#DC3173] hover:bg-[#DC3173]/90">
-                    <a href={`/api/payout-invoice/${encodeURIComponent(payout.payoutId)}`}>
-                      <Download size={16} />
-                      {t("download_invoice")}
-                    </a>
-                  </Button>
-                </div>
+                <Button
+                  className="bg-[#DC3173] hover:bg-[#DC3173]/90"
+                  onClick={() => generatePayoutInvoicePDF(payout, t)}
+                >
+                  <Download size={16} />
+                  {t("download_invoice")}
+                </Button>
               </div>
             </motion.div>
           )}
