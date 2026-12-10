@@ -979,8 +979,15 @@ export const pt = {
   // --> payout settlement
   final_settlement: "Liquidação Final",
   submit_proof_bank_reference_finalize: "Envie o comprovante e a referência bancária para finalizar este pagamento",
-  payout_proof_image: "Imagem do Comprovante de Pagamento",
-  click_to_upload_proof_image: "Clique para enviar a imagem do comprovante",
+  payout_proof_file: "Comprovante de pagamento (imagem ou PDF)",
+  click_to_upload_proof_file: "Clique para enviar o comprovante (imagem ou PDF)",
+  payout_proof_file_hint: "PNG, JPG, JPEG, WEBP ou PDF até 5MB",
+  payout_proof_invalid_type: "Envie um ficheiro PNG, JPG, JPEG, WEBP ou PDF",
+  payout_proof_too_large: "O ficheiro deve ter no máximo 5MB",
+  payout_proof_required: "O comprovante de pagamento é obrigatório",
+  bank_reference_id_required: "O ID de referência bancária é obrigatório",
+  open_pdf: "Abrir PDF",
+  pdf_document: "Documento PDF",
   submit_settlement: "Enviar Liquidação",
 
   // fleet-manager-wallet
@@ -1682,6 +1689,10 @@ export const pt = {
   empty: "Vazio",
   dispatch_rejected_partner_pool: "Lista de Estafetas Recusados",
   status_history_activity: "Histórico de Estado e Atividade",
+  total_time: "Total",
+  time_taken: "Tempo gasto",
+  under_one_second: "menos de 1s",
+  step_in_progress: "em curso",
   notes_instructions: "Notas e Instruções",
   vendor_instructions: "Instruções do Comerciante",
   email_thread_message_id: "ID da Mensagem do Tópico de E-mail",

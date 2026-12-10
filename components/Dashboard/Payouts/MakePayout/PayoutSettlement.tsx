@@ -12,7 +12,7 @@ import { format } from "date-fns";
 import { motion, Variants } from "framer-motion";
 import {
   ArrowLeftIcon,
-  FileIcon,
+  FileTextIcon,
   HashIcon,
   ImageIcon,
   MessageSquareIcon,
@@ -25,6 +25,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React, { useRef, useState } from "react";
 import { toast } from "sonner";
+
+// The file types the finalize-settlement API accepts.
+const PROOF_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+const MAX_PROOF_SIZE = 5 * 1024 * 1024;
 
 interface IProps {
   payout: TPayout;
@@ -76,22 +80,29 @@ export default function PayoutSettlement({ payout }: IProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (selected) {
-      if (!selected.type.startsWith("image/")) {
+      if (!PROOF_TYPES.includes(selected.type)) {
+        e.target.value = "";
         setErrors((prev) => ({
           ...prev,
-          file: "Please upload an image file",
+          file: "payout_proof_invalid_type",
         }));
         return;
       }
-      if (selected.size > 5 * 1024 * 1024) {
+      if (selected.size > MAX_PROOF_SIZE) {
+        e.target.value = "";
         setErrors((prev) => ({
           ...prev,
-          file: "File must be under 5MB",
+          file: "payout_proof_too_large",
         }));
         return;
       }
       setFile(selected);
-      setPreview(URL.createObjectURL(selected));
+      // A PDF has no image preview; its name and size are shown instead.
+      setPreview(
+        selected.type.startsWith("image/")
+          ? URL.createObjectURL(selected)
+          : null,
+      );
       setErrors((prev) => ({
         ...prev,
         file: undefined,
@@ -111,9 +122,9 @@ export default function PayoutSettlement({ payout }: IProps) {
       bankRefId?: string;
     } = {};
 
-    if (!file) newErrors.file = "Payout proof image is required";
+    if (!file) newErrors.file = "payout_proof_required";
     if (!bankRefId.trim())
-      newErrors.bankRefId = "Bank Reference ID is required";
+      newErrors.bankRefId = "bank_reference_id_required";
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
@@ -235,7 +246,7 @@ export default function PayoutSettlement({ payout }: IProps) {
             {/* File Upload */}
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                {t("payout_proof_image")} <span className="text-red-400">*</span>
+                {t("payout_proof_file")} <span className="text-red-400">*</span>
               </label>
               {!file ? (
                 <div
@@ -246,10 +257,10 @@ export default function PayoutSettlement({ payout }: IProps) {
                     <UploadCloudIcon className="w-7 h-7 text-gray-400" />
                   </div>
                   <p className="text-sm font-medium text-gray-700">
-                    {t("click_to_upload_proof_image")}
+                    {t("click_to_upload_proof_file")}
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    PNG, JPG, JPEG up to 5MB
+                    {t("payout_proof_file_hint")}
                   </p>
                 </div>
               ) : (
@@ -269,10 +280,10 @@ export default function PayoutSettlement({ payout }: IProps) {
                       height={300}
                     />
                   ) : (
-                    <div className="flex items-center gap-3 p-2">
-                      <FileIcon className="w-8 h-8 text-[#DC3173]" />
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">
+                    <div className="flex items-center gap-3 p-2 pr-10">
+                      <FileTextIcon className="w-8 h-8 shrink-0 text-[#DC3173]" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-gray-900 break-all">
                           {file.name}
                         </p>
                         <p className="text-xs text-gray-400">
@@ -281,27 +292,29 @@ export default function PayoutSettlement({ payout }: IProps) {
                       </div>
                     </div>
                   )}
-                  <div className="flex items-center gap-2 mt-3 px-1">
-                    <ImageIcon className="w-4 h-4 text-green-500" />
-                    <p className="text-xs text-green-600 font-medium">
-                      {file.name}
-                    </p>
-                    <span className="text-xs text-gray-400 ml-auto">
-                      {(file.size / 1024).toFixed(1)} KB
-                    </span>
-                  </div>
+                  {preview && (
+                    <div className="flex items-center gap-2 mt-3 px-1">
+                      <ImageIcon className="w-4 h-4 text-green-500" />
+                      <p className="text-xs text-green-600 font-medium">
+                        {file.name}
+                      </p>
+                      <span className="text-xs text-gray-400 ml-auto">
+                        {(file.size / 1024).toFixed(1)} KB
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept={PROOF_TYPES.join(",")}
                 onChange={handleFileChange}
                 className="hidden"
               />
               {errors.file && (
                 <p className="text-red-500 text-xs mt-2 font-medium">
-                  {errors.file}
+                  {t(errors.file)}
                 </p>
               )}
             </div>
@@ -330,7 +343,7 @@ export default function PayoutSettlement({ payout }: IProps) {
               </div>
               {errors.bankRefId && (
                 <p className="text-red-500 text-xs mt-2 font-medium">
-                  {errors.bankRefId}
+                  {t(errors.bankRefId)}
                 </p>
               )}
             </div>
