@@ -41,6 +41,8 @@ export type TPayout = {
     /** Vendor payouts only: the shop (or branch) name, added by
      *  withVendorShopNames — the payouts API sends only the owner's name. */
     shopName?: string;
+    /** Fleet manager payouts only: the business name, added by withBusinessName. */
+    businessName?: string;
     bankDetails?: {
       iban?: string;
       accountHolderName?: string;
@@ -88,6 +90,8 @@ export type TPayout = {
 
   bankReferenceId?: string;
   payoutProof?: string;
+  /** PDF invoice the backend creates once the payout is settled (PAID). */
+  invoiceUrl?: string;
   remarks?: string;
 
   /** Orders included in this payout */
