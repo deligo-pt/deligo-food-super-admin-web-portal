@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { formatDuration } from "@/utils/formatDuration";
 import { formatDay, getInitialSchedule } from "@/utils/weeklySchedule";
 
 interface IProps {
@@ -38,10 +39,22 @@ interface IProps {
   ratingsLoaded?: boolean;
 }
 
-const formatDate = (date?: string | null) => {
+// Nothing follows these, so the last step of such an order has no time taken.
+const FINAL_STATUSES = [
+  "DELIVERED",
+  "PICKED_UP_BY_CUSTOMER",
+  "NO_SHOW",
+  "CANCELED",
+  "REJECTED",
+];
+
+const formatDate = (
+  date?: string | null,
+  pattern = "dd MMM yyyy, hh:mm a",
+) => {
   if (!date) return "N/A";
   try {
-    return format(new Date(date), "dd MMM yyyy, hh:mm a");
+    return format(new Date(date), pattern);
   } catch {
     return "Invalid date";
   }
@@ -59,6 +72,16 @@ export default function OrderDetails({
 }: IProps) {
   const { t, lang } = useTranslation();
   const router = useRouter();
+
+  const history = order?.statusHistory ?? [];
+  const durationLabel = (start?: string | null, end?: string | null) => {
+    const duration = formatDuration(start, end);
+    return duration === "" ? t("under_one_second") : duration;
+  };
+  const totalTime =
+    history.length > 1
+      ? durationLabel(history[0].timestamp, history[history.length - 1].timestamp)
+      : null;
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -655,11 +678,23 @@ export default function OrderDetails({
                   <h3 className="font-semibold text-gray-900">
                     {t("status_history_activity") || "Status History & Activity"}
                   </h3>
+                  {totalTime && (
+                    <span className="ml-auto flex items-center gap-1 text-xs font-semibold text-[#DC3173] whitespace-nowrap">
+                      <ClockIcon className="w-3.5 h-3.5" />
+                      {t("total_time")}: {totalTime}
+                    </span>
+                  )}
                 </div>
 
                 <div className="space-y-3 pl-2 border-l-2 border-gray-100 ml-2">
                   {order.statusHistory.map((history, idx) => {
                     const status = (history.status || "").toUpperCase();
+                    const next = order.statusHistory[idx + 1];
+                    const timeTaken = next
+                      ? durationLabel(history.timestamp, next.timestamp)
+                      : FINAL_STATUSES.includes(status)
+                        ? null
+                        : t("step_in_progress");
 
                     let actorLabel: string | null = null;
                     let actorName: string | null = null;
@@ -692,12 +727,26 @@ export default function OrderDetails({
                       <div key={idx} className="relative pl-4 text-sm">
                         <div className="absolute left-[-1.4rem] top-1.5 w-2.5 h-2.5 rounded-full bg-[#DC3173] ring-4 ring-white" />
 
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-gray-900">
-                            {history.status?.replace(/_/g, " ")}
-                          </span>
+                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-semibold text-gray-900">
+                              {history.status?.replace(/_/g, " ")}
+                            </span>
+                            {timeTaken && (
+                              <span
+                                title={t("time_taken")}
+                                className="inline-flex items-center gap-1 rounded-full bg-[#DC3173]/10 px-2 py-0.5 text-[11px] font-medium text-[#DC3173] whitespace-nowrap"
+                              >
+                                <ClockIcon className="w-3 h-3" />
+                                {timeTaken}
+                              </span>
+                            )}
+                          </div>
                           <span className="text-xs text-gray-400 whitespace-nowrap">
-                            {formatDate(history.timestamp)}
+                            {formatDate(
+                              history.timestamp,
+                              "dd MMM yyyy, hh:mm:ss a",
+                            )}
                           </span>
                         </div>
 

@@ -974,8 +974,15 @@ export const en = {
   // --> payout settlement
   final_settlement: "Final Settlement",
   submit_proof_bank_reference_finalize: "Submit proof and bank reference to finalize this payout",
-  payout_proof_image: "Payout Proof Image",
-  click_to_upload_proof_image: "Click to upload proof image",
+  payout_proof_file: "Payout proof (image or PDF)",
+  click_to_upload_proof_file: "Click to upload proof (image or PDF)",
+  payout_proof_file_hint: "PNG, JPG, JPEG, WEBP or PDF up to 5MB",
+  payout_proof_invalid_type: "Please upload a PNG, JPG, JPEG, WEBP or PDF file",
+  payout_proof_too_large: "File must be 5MB or smaller",
+  payout_proof_required: "Payout proof is required",
+  bank_reference_id_required: "Bank Reference ID is required",
+  open_pdf: "Open PDF",
+  pdf_document: "PDF document",
   submit_settlement: "Submit Settlement",
 
   // fleet-manager-wallet
@@ -1668,6 +1675,10 @@ export const en = {
   empty: "Empty",
   dispatch_rejected_partner_pool: "Rejected Partner Pool",
   status_history_activity: "Status History & Activity",
+  total_time: "Total",
+  time_taken: "Time taken",
+  under_one_second: "under 1s",
+  step_in_progress: "in progress",
   notes_instructions: "Notes & Instructions",
   vendor_instructions: "Vendor Instructions",
   email_thread_message_id: "Email Thread Message ID",

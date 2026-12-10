@@ -25,6 +25,7 @@ import {
   CalendarPlus,
   CreditCard,
   ExternalLink,
+  FileText,
   ImageIcon,
   Landmark,
   Package,
@@ -40,10 +41,13 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 const payoutLinks = {
-  VENDOR: "/admin/vendor-payouts",
-  FLEET_MANAGER: "/admin/fleet-manager-payouts",
-  DELIVERY_PARTNER: "/admin/delivery-partner-payouts",
+  Vendor: "/admin/vendor-payouts",
+  FleetManager: "/admin/fleet-manager-payouts",
+  DeliveryPartner: "/admin/delivery-partner-payouts",
 } as const;
+
+const isPdfLink = (link?: string) =>
+  /\.pdf$/i.test((link ?? "").split(/[?#]/)[0]);
 
 type RiderGroup = {
   rider: TPayoutRider | null;
@@ -148,8 +152,8 @@ export default function PayoutDetails({
   const { t } = useTranslation();
   const router = useRouter();
 
-  const userRole = payout.userId?.role as "VENDOR" | "FLEET_MANAGER" | "DELIVERY_PARTNER";
-  const settlePath = `${payoutLinks[userRole]}/${payout.payoutId}/settle`;
+  // userModel, not the role: a branch's role is SUB_VENDOR, but its model is Vendor.
+  const settlePath = `${payoutLinks[payout.userModel]}/${payout.payoutId}/settle`;
   const orderCount = (n: number) =>
     `${n} ${t(n === 1 ? "payout_order_one" : "payout_order_many")}`;
   const riderGroups = orderRiders
@@ -394,7 +398,11 @@ export default function PayoutDetails({
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-green-50 rounded-xl text-green-600">
-                    <ImageIcon size={20} />
+                    {isPdfLink(payout.payoutProof) ? (
+                      <FileText size={20} />
+                    ) : (
+                      <ImageIcon size={20} />
+                    )}
                   </div>
                   <h2 className="text-lg font-bold text-gray-900">
                     {t("payout_proof")}
@@ -407,18 +415,39 @@ export default function PayoutDetails({
                   className="flex items-center gap-1.5 text-sm text-[#DC3173] font-medium hover:underline"
                 >
                   <ExternalLink size={14} />
-                  {t("open_full_size")}
+                  {isPdfLink(payout.payoutProof)
+                    ? t("open_pdf")
+                    : t("open_full_size")}
                 </a>
               </div>
-              <div className="rounded-xl overflow-hidden border border-gray-100">
-                <Image
-                  src={payout.payoutProof}
-                  alt="Payout proof"
-                  className="w-full object-cover max-h-80"
-                  width={800}
-                  height={400}
-                />
-              </div>
+              {isPdfLink(payout.payoutProof) ? (
+                <a
+                  href={payout.payoutProof}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 rounded-xl border border-gray-100 p-4 transition-colors hover:border-[#DC3173]/40 hover:bg-[#DC3173]/3"
+                >
+                  <FileText className="w-8 h-8 shrink-0 text-[#DC3173]" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-gray-900">
+                      {t("pdf_document")}
+                    </p>
+                    <p className="text-xs text-gray-400 break-all">
+                      {payout.payoutProof.split(/[?#]/)[0].split("/").pop()}
+                    </p>
+                  </div>
+                </a>
+              ) : (
+                <div className="rounded-xl overflow-hidden border border-gray-100">
+                  <Image
+                    src={payout.payoutProof}
+                    alt="Payout proof"
+                    className="w-full object-cover max-h-80"
+                    width={800}
+                    height={400}
+                  />
+                </div>
+              )}
             </motion.div>
           )}
         </div>
