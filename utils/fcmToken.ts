@@ -2,6 +2,7 @@
 import { messaging } from "@/config/firebase";
 import { updateFcmTockenReq } from "@/services/auth/fcm-token.service";
 import { getDeviceInfo } from "@/utils/getDeviceInfo";
+import { getFid } from "@/utils/fid";
 import { getToken } from "firebase/messaging";
 import { cleanupFirebaseDatabases } from "./firebaseDBCleanup";
 
@@ -96,26 +97,37 @@ export async function getFcmToken(): Promise<string | null> {
 //   }
 // }
 
-export async function updateFcmToken(token: string, accessToken: string): Promise<void> {
+// What was last synced, as "fcmToken|fid". A new key (not the old token-only one) so
+// browsers that synced before FID support send their FID once.
+const SYNC_KEY = "deligo-admin-push-sync";
+
+export async function updateFcmToken(
+  token: string | null,
+  fid: string | null,
+  accessToken: string
+): Promise<boolean> {
   try {
     const deviceInfo = await getDeviceInfo();
 
+    // FID is the backend's device id; the legacy FCM token is still needed to deliver web push.
     const result = await updateFcmTockenReq(
       {
-        token,
         deviceId: deviceInfo.deviceId,
+        ...(fid && { fid }),
+        ...(token && { token }),
       },
       accessToken
     );
 
-
     if (result?.success) {
       console.log("FCM token updated successfully");
-    } else {
-      console.error("FCM update failed:", result);
+      return true;
     }
+    console.error("FCM update failed:", result);
+    return false;
   } catch (err) {
     console.error("updateFcmToken crashed:", err);
+    return false;
   }
 }
 
@@ -126,24 +138,21 @@ export async function getAndSaveFcmToken(accessToken: string): Promise<void> {
       return;
     }
 
-    const token = await getFcmToken();
+    const [token, fid] = await Promise.all([getFcmToken(), getFid()]);
 
-    if (!token) {
-      console.warn("No FCM token generated");
+    if (!token && !fid) {
+      console.warn("No FCM token or Firebase Installation ID generated");
       return;
     }
 
-    const savedToken = localStorage.getItem(
-      "deligo-admin-fcm-token"
-    );
+    const current = `${token ?? ""}|${fid ?? ""}`;
 
-    if (token !== savedToken) {
-      await updateFcmToken(token, accessToken);
-
-      localStorage.setItem(
-        "deligo-admin-fcm-token",
-        token
-      );
+    if (current !== localStorage.getItem(SYNC_KEY)) {
+      // Remember it only once the backend has it, so a failed sync is retried next login.
+      if (await updateFcmToken(token, fid, accessToken)) {
+        localStorage.setItem(SYNC_KEY, current);
+        localStorage.removeItem("deligo-admin-fcm-token");
+      }
     }
   } catch (fcmError) {
     console.error("Failed to update FCM token:", fcmError);

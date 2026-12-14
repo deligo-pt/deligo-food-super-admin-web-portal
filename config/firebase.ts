@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase/app";
+import { getInstallations, Installations } from "firebase/installations";
 import { getMessaging, Messaging } from "firebase/messaging";
 
 const firebaseConfig = {
@@ -14,3 +15,7 @@ const app = initializeApp(firebaseConfig);
 
 export const messaging: Messaging | null =
   typeof window !== "undefined" ? getMessaging(app) : null;
+
+// Firebase Installation ID (FID) source. The backend identifies push devices by FID.
+export const installations: Installations | null =
+  typeof window !== "undefined" ? getInstallations(app) : null;
