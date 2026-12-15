@@ -1,3 +1,5 @@
+import { TPosRentalSettings } from "@/types/vendor-rank.type";
+
 export type TGlobalSettings = {
   _id?: string;
 
@@ -139,6 +141,12 @@ export type TGlobalSettings = {
   meta: {
     updatedBy: unknown;
   };
+
+  /** Enforce each vendor's signed minimum PERCENTAGE discount. Missing = false. */
+  isMinProductDiscountEnabled?: boolean;
+
+  /** POS rental / installments for main vendors. Missing = off. */
+  posRental?: TPosRentalSettings;
 
   createdAt: Date;
   updatedAt: Date;

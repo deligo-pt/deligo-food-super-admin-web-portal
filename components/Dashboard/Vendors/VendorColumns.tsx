@@ -1,4 +1,5 @@
 
+import { TApproveRankInfo } from "@/components/Modals/ApproveOrRejectModal";
 import { Column } from "@/components/common/ReusableTable";
 import {
     DropdownMenu,
@@ -8,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TVendor } from "@/types/user.type";
 import {
+    Award,
     CircleCheckBig,
     Cog,
     IdCard,
@@ -27,8 +29,12 @@ interface GetVendorColumnsParams {
         vendorName: string,
         branchName: string,
         status: string,
+        /** Vendors/branches: lets the approve dialog ask for a rank. */
+        rankInfo?: TApproveRankInfo,
     ) => void;
     handleDeleteId: (id: string) => void;
+    /** rankId -> rank code, for the Rank column. */
+    rankCodes?: Record<string, string>;
 }
 
 export function getVendorColumns({
@@ -36,6 +42,7 @@ export function getVendorColumns({
     router,
     handleStatusInfo,
     handleDeleteId,
+    rankCodes = {},
 }: GetVendorColumnsParams): Column<TVendor>[] {
     return [
         {
@@ -95,6 +102,34 @@ export function getVendorColumns({
         {
             header: (
                 <div className="text-[#DC3173] flex gap-2 items-center">
+                    <Award className="w-4" />
+                    {t("rank")}
+                </div>
+            ),
+            accessor: (row) => {
+                const code =
+                    (row.rankId && rankCodes[row.rankId]) || row.agreedTerms?.rankCode;
+                return (
+                    <div className="flex flex-col items-start gap-1">
+                        {code ? (
+                            <span className="rounded-md bg-[#DC3173]/10 px-2 py-0.5 font-mono text-xs font-bold text-[#DC3173]">
+                                {code}
+                            </span>
+                        ) : (
+                            <span className="text-gray-400">—</span>
+                        )}
+                        {row.hasPendingRankAgreement && (
+                            <span className="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                                {t("resign_pending")}
+                            </span>
+                        )}
+                    </div>
+                );
+            },
+        },
+        {
+            header: (
+                <div className="text-[#DC3173] flex gap-2 items-center">
                     <CircleCheckBig className="w-4" />
                     {t("status")}
                 </div>
@@ -132,6 +167,7 @@ export function getVendorColumns({
                                             vendor.businessDetails?.businessName as string,
                                             vendor.businessDetails?.branchName as string,
                                             "APPROVED",
+                                            { role: vendor.role, currentRankId: vendor.rankId },
                                         )
                                     }
                                 >

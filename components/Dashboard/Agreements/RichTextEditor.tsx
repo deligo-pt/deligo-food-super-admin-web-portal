@@ -29,6 +29,9 @@ interface RichTextEditorProps {
     onChange: (html: string) => void;
     placeholder?: string;
     className?: string;
+    /** Text snippets offered as one-click inserts (e.g. the rank placeholders). */
+    insertables?: readonly string[];
+    insertLabel?: string;
 }
 
 const RichTextEditor = ({
@@ -36,6 +39,8 @@ const RichTextEditor = ({
     onChange,
     placeholder = "Write content here...",
     className,
+    insertables,
+    insertLabel = "Insert",
 }: RichTextEditorProps) => {
     const editorRef = useRef<HTMLDivElement>(null);
     const isInternalChange = useRef(false); // prevents cursor jump
@@ -180,6 +185,27 @@ const RichTextEditor = ({
     const exec = (command: string, value?: string) => {
         document.execCommand(command, false, value);
         editorRef.current?.focus();
+        handleInput();
+    };
+
+    // ========== Insert snippet at the caret (or at the end) ==========
+    const insertSnippet = (text: string) => {
+        const el = editorRef.current;
+        if (!el) return;
+        const selection = window.getSelection();
+        const caretInside =
+            !!selection &&
+            selection.rangeCount > 0 &&
+            el.contains(selection.getRangeAt(0).commonAncestorContainer);
+        if (!caretInside) {
+            el.focus();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            range.collapse(false);
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        }
+        document.execCommand("insertText", false, text);
         handleInput();
     };
 
@@ -440,6 +466,31 @@ const RichTextEditor = ({
                     <Trash2 className="h-4 w-4" />
                 </Button>
             </div>
+
+            {insertables && insertables.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 border-b bg-[#DC3173]/5 px-2 py-1.5">
+                    <span className="mr-1 text-xs font-medium text-gray-500">{insertLabel}:</span>
+                    {insertables.map((snippet) => {
+                        const present = (value || "").includes(snippet);
+                        return (
+                            <button
+                                key={snippet}
+                                type="button"
+                                // keep the caret in the editor
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => insertSnippet(snippet)}
+                                className={`rounded-md border px-2 py-0.5 font-mono text-xs transition-colors ${
+                                    present
+                                        ? "border-green-200 bg-green-50 text-green-700 hover:bg-green-100"
+                                        : "border-[#DC3173]/30 bg-white text-[#DC3173] hover:bg-[#DC3173]/10"
+                                }`}
+                            >
+                                {snippet}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
 
             {/* Editable Area */}
             <div

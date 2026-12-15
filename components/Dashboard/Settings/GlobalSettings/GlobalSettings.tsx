@@ -29,6 +29,7 @@ import { globalSettingsSchema } from "@/validations/settings/global-settings/glo
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  Award,
   CheckCircle2,
   Clock,
   EuroIcon,
@@ -42,12 +43,14 @@ import {
   Truck,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { FieldErrors, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
 import { cn } from "@/lib/utils";
 import { FileUploadZone } from "./FileUploadZone";
 import { useImageUploads } from "@/utils/useImageUploads";
+import VendorRanksPosSettings from "./VendorRanksPosSettings";
 import SmallOrderFeeSettings, { SmallOrderFeeConfirmDialog, TSmallOrderFeeValues } from "./SmallOrderFeeSettings ";
 
 type TGlobalSettingsForm = z.infer<typeof globalSettingsSchema>;
@@ -78,6 +81,11 @@ const TABS = [
     id: "products",
     labelKey: "products",
     icon: Gift,
+  },
+  {
+    id: "vendor-ranks-pos",
+    labelKey: "vendor_ranks_and_pos",
+    icon: Award,
   },
   {
     id: "activity-logs",
@@ -120,7 +128,11 @@ export default function GlobalSettings({
   const [saveStatus, setSaveStatus] = useState<"idle" | "success" | "error">(
     "idle",
   );
-  const [activeTab, setActiveTab] = useState<TabId>("delivery");
+  // ?tab=<id> opens that tab (e.g. the POS charges page links to vendor-ranks-pos).
+  const tabParam = useSearchParams().get("tab");
+  const [activeTab, setActiveTab] = useState<TabId>(
+    () => TABS.find((tab) => tab.id === tabParam)?.id ?? "delivery",
+  );
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingData, setPendingData] = useState<TGlobalSettingsForm | null>(null);
 
@@ -1124,6 +1136,9 @@ export default function GlobalSettings({
 
                   {/* next to the other tabs */}
                   {activeTab === "small-order-fee" && <SmallOrderFeeSettings form={form} taxRates={taxRates} />}
+
+                  {/* vendor ranks: minimum discount switch + POS rental (saves on its own) */}
+                  {activeTab === "vendor-ranks-pos" && <VendorRanksPosSettings settings={settings} />}
 
                   {/* products */}
                   {activeTab === "products" && (

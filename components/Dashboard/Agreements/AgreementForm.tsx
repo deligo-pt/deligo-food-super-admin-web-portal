@@ -20,6 +20,8 @@ import RichTextEditor from "./RichTextEditor";
 import { useTranslation } from "@/hooks/use-translation";
 import { AgreementPart, Clause, IAgreementVersion } from "@/types/agreement.type";
 import { FLEET_MANAGER_AGREEMENT_TEMPLATE, VENDOR_AGREEMENT_TEMPLATE } from "@/consts/agreement-templates";
+import { RANK_PLACEHOLDERS } from "@/utils/agreement-placeholders";
+import RankPlaceholderChecklist from "./RankPlaceholderChecklist";
 
 
 export type AgreementFormValues = {
@@ -253,6 +255,9 @@ const AgreementForm = ({
                 </CardContent>
             </Card>
 
+            {/* Vendor agreements must carry the four rank placeholders to be publishable */}
+            {!isFleet && <RankPlaceholderChecklist parts={form.parts} />}
+
             {/* Parts / Clauses */}
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
@@ -359,6 +364,8 @@ const AgreementForm = ({
                                                 onChange={(html) =>
                                                     updateClause(partIndex, clauseIndex, "bodyHtml", html)
                                                 }
+                                                insertables={isFleet ? undefined : RANK_PLACEHOLDERS}
+                                                insertLabel={t("insert")}
                                             />
                                         </div>
 

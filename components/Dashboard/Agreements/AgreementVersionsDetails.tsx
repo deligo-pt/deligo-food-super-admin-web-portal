@@ -62,6 +62,12 @@ import { TMeta } from "@/types";
 import { getCommissionRatesColumns } from "./getCommissionRatesColumns";
 import ReusableTable from "@/components/common/ReusableTable";
 import DeleteModal from "@/components/Modals/DeleteModal";
+import {
+    findMissingRankPlaceholders,
+    isVendorAgreementType,
+} from "@/utils/agreement-placeholders";
+import { getRankErrorKey } from "@/utils/vendor-rank.error";
+import RankPlaceholderChecklist from "./RankPlaceholderChecklist";
 
 interface IProps {
     agreeVersion: IAgreementVersion;
@@ -146,6 +152,13 @@ export default function AgreementVersionsDetails({
         const day = String(today.getDate()).padStart(2, "0");
         return `${year}-${month}-${day}`;
     };
+
+    // A vendor version can be published only with all four rank placeholders.
+    const isVendorVersion = isVendorAgreementType(agreeVersion.agreementType);
+    const missingPlaceholders = isVendorVersion
+        ? findMissingRankPlaceholders(agreeVersion.parts)
+        : [];
+    const publishBlocked = missingPlaceholders.length > 0;
 
     // Can show "Change Rate" when published AND effectiveFrom is still in the future
     const canChangeRate = (() => {
@@ -243,6 +256,11 @@ export default function AgreementVersionsDetails({
                 router.refresh();
                 form.reset();
                 setIsPublishOpen(false);
+                return;
+            }
+
+            if (getRankErrorKey(res) === "AGREEMENT_VERSION_INCOMPLETE") {
+                toast.error(t("err_agreement_version_incomplete"), { id: toastId });
                 return;
             }
 
@@ -597,6 +615,11 @@ export default function AgreementVersionsDetails({
                 </div>
             </div>
 
+            {/* Rank placeholders (vendor versions not yet published) */}
+            {isVendorVersion && agreeVersion.status !== "PUBLISHED" && (
+                <RankPlaceholderChecklist parts={agreeVersion.parts} />
+            )}
+
             {/* Bottom Actions */}
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
                 <Button
@@ -617,6 +640,8 @@ export default function AgreementVersionsDetails({
                             form.reset();
                             setIsPublishOpen(true);
                         }}
+                        disabled={publishBlocked}
+                        title={publishBlocked ? t("missing_placeholders_cannot_publish") : undefined}
                         className="bg-[#DC3173] hover:bg-[#c22863] text-white gap-2 px-6 py-2 rounded-xl shadow-xs"
                     >
                         <Send className="w-4 h-4" />
