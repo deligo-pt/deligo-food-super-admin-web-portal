@@ -114,11 +114,13 @@ export default function Sidebar({ open, setOpen, admin }: IProps) {
           badge: stats.subVendor,
         },
         { name: t("vendor_payouts"), path: "/admin/vendor-payouts" },
+        { name: t("pos_charges"), path: "/admin/pos-charges" },
         {
           name: t("vendor_performance_analytics"),
           path: "/admin/vendor-performance",
         },
         { name: t("vendor_agreements"), path: "/admin/vendor-agreements" },
+        { name: t("vendor_ranks"), path: "/admin/vendor-ranks" },
         { name: t("vendor_wallets"), path: "/admin/vendor-wallets" },
         { name: t("vendor_zones"), path: "/admin/vendor-zones" },
       ],

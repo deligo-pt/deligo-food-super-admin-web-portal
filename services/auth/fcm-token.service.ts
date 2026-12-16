@@ -1,7 +1,9 @@
 export const updateFcmTockenReq = async (
   data: {
-    token: string;
+    token?: string;
     deviceId: string;
+    /** Firebase Installation ID. `token` (legacy FCM token) is still sent for web push. */
+    fid?: string;
   },
   accessToken: string
 ) => {

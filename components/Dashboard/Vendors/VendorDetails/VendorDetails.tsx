@@ -49,12 +49,16 @@ import { getVendorBranchColumns } from "../VendorBranchColumns";
 import ReusableTable from "@/components/common/ReusableTable";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import VendorAvailabilityModal from "./VendorAvailabilityModal";
+import VendorRankSection from "./VendorRankSection";
+import { TVendorRank } from "@/types/vendor-rank.type";
 import ClearAvailabilityDialog from "./ClearAvailabilityDialog";
 import { useStore } from "@/store/store";
 import { useVendorTopbarTitle } from "@/hooks/useVendorTopbarTitle";
 
 interface IProps {
   vendor: TVendor;
+  /** For the Commercial rank card. */
+  ranks?: TVendorRank[];
   /** May this admin verify a landline (plan.md Phase 5). */
   canVerifyPhone?: boolean;
   branchesResult: {
@@ -140,7 +144,7 @@ function getScheduleRows(
   });
 }
 
-export default function VendorDetails({ vendor, branchesResult, canVerifyPhone = false }: IProps) {
+export default function VendorDetails({ vendor, branchesResult, canVerifyPhone = false, ranks = [] }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -421,6 +425,8 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
               </div>
             )}
           </div>
+
+          <VendorRankSection vendor={vendor} ranks={ranks} />
 
           <AgentOrVendorSection
             title={t("personal_details")}
@@ -941,6 +947,7 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
         }
         userId={vendor.userId}
         userName={isBranch ? branchDisplayName : `${vendor?.name?.firstName} ${vendor?.name?.lastName}`}
+        rankInfo={{ role: vendor.role, currentRankId: vendor.rankId }}
       />
       <DeleteModal
         open={showDeleteModal}

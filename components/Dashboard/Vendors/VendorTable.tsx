@@ -1,5 +1,6 @@
 "use client";
 
+import { TApproveRankInfo } from "@/components/Modals/ApproveOrRejectModal";
 import { useTranslation } from "@/hooks/use-translation";
 import { TVendor } from "@/types/user.type";
 import { motion } from "framer-motion";
@@ -18,14 +19,18 @@ interface IProps {
     vendorName: string,
     branchName: string,
     status: string,
+    /** Vendors/branches: lets the approve dialog ask for a rank. */
+    rankInfo?: TApproveRankInfo,
   ) => void;
   handleDeleteId: (id: string) => void;
+  rankCodes?: Record<string, string>;
 }
 
 export default function VendorTable({
   vendorsResult,
   handleStatusInfo,
   handleDeleteId,
+  rankCodes,
 }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -35,6 +40,7 @@ export default function VendorTable({
     router,
     handleStatusInfo,
     handleDeleteId,
+    rankCodes,
   });
 
   return (

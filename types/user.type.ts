@@ -1,4 +1,9 @@
 import { USER_STATUS } from "@/consts/user.const";
+import {
+  TAgreedTerms,
+  TOnboardingStep,
+  TPendingAgreement,
+} from "@/types/vendor-rank.type";
 
 export type TWeekday =
   | "Monday"
@@ -307,6 +312,19 @@ export type TVendor = {
     status: "UNSIGNED" | "PARTY_SIGNED" | "SIGNED";
     pdfPath: string;
   };
+
+  // --------------------------------------------------------
+  // Vendor rank (vendors and branches each have their own)
+  // --------------------------------------------------------
+  /** Assigned rank id; what binds the vendor is `agreedTerms`. */
+  rankId?: string | null;
+  /** Terms from the last signed agreement. */
+  agreedTerms?: TAgreedTerms | null;
+  /** New terms were issued and wait for the vendor to sign. */
+  hasPendingRankAgreement?: boolean;
+  pendingAgreement?: TPendingAgreement | null;
+  /** Absent when the account is blocked. */
+  onboardingStep?: TOnboardingStep;
 
   // --------------------------------------------------------
   // Security & Access
