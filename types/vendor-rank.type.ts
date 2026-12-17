@@ -97,6 +97,26 @@ export type TPosRentalSettings = {
   enabledAt?: string | null;
 };
 
+// ---- A vendor's or branch's own POS plan (on GET /vendors/:id) ----
+/** Chosen once, at the first signing. Branches choose too since 17 Dec 2026. */
+export type TPosPaymentDecision = "YES" | "NO";
+/** `THREE_INSTALLMENTS` only on old accounts. */
+export type TPosPaymentOption = "MONTHLY_RENTAL" | "TEN_INSTALLMENTS" | "THREE_INSTALLMENTS";
+/** Installment plan frozen at signing. */
+export type TVendorPosInstallment = {
+  installmentCount?: number;
+  monthlyFee?: number;
+  vatRate?: number;
+  /** Last month charged (YYYY-MM-DD), null before the first charge. */
+  chargedThrough?: string | null;
+};
+/** Weekly rental: starts the week after the first completed order. */
+export type TVendorPosRental = {
+  firstOrderCompletedAt?: string | null;
+  startsOn?: string | null;
+  chargedThrough?: string | null;
+};
+
 export type TPosChargeType = "RENTAL" | "INSTALLMENT";
 export type TPosChargeStatus = "DUE" | "PARTIAL" | "PAID" | "WAIVED";
 
@@ -116,8 +136,10 @@ export type TPosCharge = {
     | {
         _id: string;
         userId: string;
+        role?: "VENDOR" | "SUB_VENDOR";
         name?: { firstName?: string; lastName?: string };
-        businessDetails?: { businessName?: string };
+        /** On a branch, `businessName` is its main vendor's name. */
+        businessDetails?: { businessName?: string; branchName?: string };
       };
   chargeType: TPosChargeType;
   /** YYYY-MM-DD: the Monday charged, or the first Monday of the month. */

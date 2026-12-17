@@ -51,10 +51,15 @@ export const STATUS_KEYS: Record<TPosChargeStatus, string> = {
 
 export const vendorOf = (c: TPosCharge) => {
   const v = c.vendorId;
-  if (!v || typeof v === "string") return { userId: typeof v === "string" ? v : "", business: "", owner: "" };
+  if (!v || typeof v === "string")
+    return { userId: typeof v === "string" ? v : "", business: "", owner: "", isBranch: false };
+  // A branch is named by its `branchName`; its `businessName` is the main vendor's.
+  const branchName = v.businessDetails?.branchName?.trim();
+  const isBranch = v.role === "SUB_VENDOR" || (!v.role && !!branchName);
   return {
     userId: v.userId,
-    business: v.businessDetails?.businessName || "",
+    isBranch,
+    business: (isBranch && branchName) || v.businessDetails?.businessName || "",
     owner: [v.name?.firstName, v.name?.lastName].filter(Boolean).join(" "),
   };
 };

@@ -29,7 +29,7 @@ import { globalSettingsSchema } from "@/validations/settings/global-settings/glo
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Award,
+  CreditCard,
   CheckCircle2,
   Clock,
   EuroIcon,
@@ -85,7 +85,7 @@ const TABS = [
   {
     id: "vendor-ranks-pos",
     labelKey: "vendor_ranks_and_pos",
-    icon: Award,
+    icon: CreditCard,
   },
   {
     id: "activity-logs",

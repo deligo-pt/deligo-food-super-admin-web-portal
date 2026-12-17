@@ -9,7 +9,7 @@ import {
   TVendorRank,
 } from "@/types/vendor-rank.type";
 import { format } from "date-fns";
-import { AlertTriangle, Award, FileSignature, RefreshCw } from "lucide-react";
+import { AlertTriangle, Award, CreditCard, FileSignature, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import AssignRankDialog from "./AssignRankDialog";
 
@@ -56,6 +56,102 @@ function TermsGrid({ terms, t }: { terms: TTerms; t: (k: string) => string }) {
         <p className="text-xs text-gray-500">{t("min_product_discount_percent")}</p>
         <p className="font-semibold text-gray-900">{terms.minProductDiscount}%</p>
       </div>
+    </div>
+  );
+}
+
+const euro = (n?: number) => (typeof n === "number" ? `€${n.toFixed(2)}` : "—");
+const day = (d?: string | null) => (d ? format(new Date(d), "dd MMM yyyy") : null);
+
+/**
+ * The POS plan chosen at the first signing (frozen). Branches choose too
+ * since 17 Dec 2026; a branch with no decision signed before that and has
+ * no POS device.
+ */
+function PosPlan({ vendor, t }: { vendor: TVendor; t: (k: string) => string }) {
+  const decision = vendor.posPaymentDecision;
+  const option = vendor.posPaymentOption;
+  const isBranch = vendor.role === "SUB_VENDOR";
+  const signed = !!vendor.agreedTerms;
+
+  let plan: string;
+  let tone = "bg-gray-100 text-gray-700";
+  if (decision === "YES" && option) {
+    plan =
+      option === "MONTHLY_RENTAL"
+        ? t("pos_opt_weekly_rental")
+        : option === "TEN_INSTALLMENTS"
+          ? t("pos_opt_ten_installments")
+          : t("pos_opt_three_installments");
+    tone = "bg-[#DC3173]/10 text-[#DC3173]";
+  } else if (decision === "NO" || (isBranch && signed)) {
+    plan = t("pos_opt_no");
+  } else {
+    plan = signed ? "—" : t("pos_not_chosen_yet");
+  }
+
+  const inst = decision === "YES" && option !== "MONTHLY_RENTAL" ? vendor.posInstallment : null;
+  const rental = decision === "YES" && option === "MONTHLY_RENTAL" ? vendor.posRental : null;
+  const instTotal =
+    inst?.installmentCount && typeof inst.monthlyFee === "number"
+      ? inst.installmentCount * inst.monthlyFee * (1 + (inst.vatRate ?? 0) / 100)
+      : undefined;
+
+  return (
+    <div className="rounded-lg border border-gray-200 p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <CreditCard className="h-4 w-4 text-[#DC3173]" />
+          <p className="font-semibold text-gray-900">{t("pos_plan")}</p>
+          <span className="text-xs text-gray-500">· {t("pos_plan_hint")}</span>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${tone}`}>{plan}</span>
+      </div>
+
+      {inst && (
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <p className="text-xs text-gray-500">{t("pos_plan_installments")}</p>
+            <p className="font-semibold text-gray-900">
+              {inst.installmentCount ?? "?"} × {euro(inst.monthlyFee)}
+              {inst.vatRate ? ` + ${inst.vatRate}% ${t("pos_vat")}` : ""}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">{t("pos_plan_total")}</p>
+            <p className="font-semibold text-gray-900">{euro(instTotal)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">{t("pos_charged_through")}</p>
+            <p className="font-semibold text-gray-900">
+              {day(inst.chargedThrough) ?? t("pos_not_charged_yet")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {rental && (
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-xs text-gray-500">{t("pos_rental_starts")}</p>
+            <p className="font-semibold text-gray-900">
+              {day(rental.startsOn) ?? t("pos_rental_starts_after_first_order")}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">{t("pos_charged_through")}</p>
+            <p className="font-semibold text-gray-900">
+              {day(rental.chargedThrough) ?? t("pos_not_charged_yet")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {vendor.posPaymentDecidedAt && (
+        <p className="mt-3 text-xs text-gray-500">
+          {t("pos_chosen_on")}: {format(new Date(vendor.posPaymentDecidedAt), "dd MMM yyyy, hh:mm a")}
+        </p>
+      )}
     </div>
   );
 }
@@ -169,6 +265,8 @@ export default function VendorRankSection({ vendor, ranks }: IProps) {
             <p className="text-sm text-gray-400">{t("not_signed_yet")}</p>
           )}
         </div>
+
+        <PosPlan vendor={vendor} t={t} />
       </div>
 
       <AssignRankDialog
