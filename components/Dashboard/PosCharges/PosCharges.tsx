@@ -80,7 +80,14 @@ export default function PosCharges({ charges, meta, loadError, isFiltered }: IPr
         const v = vendorOf(c);
         return (
           <div className="min-w-40">
-            <p className="font-medium text-gray-900">{v.business || v.owner || "—"}</p>
+            <p className="font-medium text-gray-900">
+              {v.business || v.owner || "—"}
+              {v.isBranch && (
+                <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                  {t("pos_branch_tag")}
+                </span>
+              )}
+            </p>
             {v.business && v.owner && <p className="text-xs text-gray-500">{v.owner}</p>}
             {v.userId && (
               <button

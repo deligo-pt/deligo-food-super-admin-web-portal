@@ -3,6 +3,10 @@ import {
   TAgreedTerms,
   TOnboardingStep,
   TPendingAgreement,
+  TPosPaymentDecision,
+  TPosPaymentOption,
+  TVendorPosInstallment,
+  TVendorPosRental,
 } from "@/types/vendor-rank.type";
 
 export type TWeekday =
@@ -320,6 +324,12 @@ export type TVendor = {
   rankId?: string | null;
   /** Terms from the last signed agreement. */
   agreedTerms?: TAgreedTerms | null;
+  /** POS plan chosen at the first signing (vendors, and branches since 17 Dec 2026). */
+  posPaymentDecision?: TPosPaymentDecision | null;
+  posPaymentOption?: TPosPaymentOption | null;
+  posPaymentDecidedAt?: string | null;
+  posInstallment?: TVendorPosInstallment | null;
+  posRental?: TVendorPosRental | null;
   /** New terms were issued and wait for the vendor to sign. */
   hasPendingRankAgreement?: boolean;
   pendingAgreement?: TPendingAgreement | null;
