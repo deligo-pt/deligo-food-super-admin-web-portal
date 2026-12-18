@@ -535,14 +535,6 @@ export default function VendorDetails({ vendor, branchesResult, canVerifyPhone =
                   </p>
                 </div>
               )}
-              {vendor?.role === "VENDOR" && (
-                <div>
-                  <p className="text-sm text-gray-500">{t("total_branches")}</p>
-                  <p className="font-medium">
-                    {vendor?.businessDetails?.totalBranches ?? "N/A"}
-                  </p>
-                </div>
-              )}
 
               {/* Store status + timezone — same label/value pattern as other fields */}
               {typeof isStoreOpen === "boolean" && (

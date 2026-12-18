@@ -283,3 +283,39 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   next.splice(to, 0, item);
   return next;
 }
+
+/**
+ * The first error of the add-on group form, top to bottom: which box it is in
+ * and its message (a translation key, or plain text). `option` is the
+ * position when it belongs to one of the options.
+ */
+export type TGroupFormError = { field: "title" | "name" | "min" | "max" | "options"; message: string; option?: number };
+
+const firstMessage = (node: unknown): string | undefined => {
+  if (!node || typeof node !== "object") return undefined;
+  const { message } = node as { message?: unknown };
+  if (typeof message === "string" && message) return message;
+  for (const [key, child] of Object.entries(node)) {
+    if (key === "ref") continue; // a DOM element, not an error
+    const found = firstMessage(child);
+    if (found) return found;
+  }
+  return undefined;
+};
+
+export function firstGroupError(errors: Record<string, unknown>): TGroupFormError | undefined {
+  const boxes = [["title", "title"], ["name", "name"], ["minSelectable", "min"], ["maxSelectable", "max"]] as const;
+  for (const [key, field] of boxes) {
+    const message = firstMessage(errors[key]);
+    if (message) return { field, message };
+  }
+  const options = errors.options;
+  if (Array.isArray(options)) {
+    for (let option = 0; option < options.length; option++) {
+      const message = firstMessage(options[option]);
+      if (message) return { field: "options", message, option };
+    }
+  }
+  const message = firstMessage(options) ?? firstMessage(errors.optionTax);
+  return message ? { field: "options", message } : undefined;
+}

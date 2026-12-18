@@ -188,14 +188,6 @@ export const addVendorValidation = (isSubVendor = false) => z
         .nonempty("Branch name is required")
       : z.string().optional(),
 
-    branches: z
-      .string()
-      .nonempty("Number of branches is required")
-      .refine(
-        (val) => !isNaN(parseInt(val)),
-        "Number of branches must be a number",
-      ),
-
     // Replaces openingHours / closingHours / closingDays (deprecated, read-only)
     weeklySchedule: weeklyScheduleSchema,
 

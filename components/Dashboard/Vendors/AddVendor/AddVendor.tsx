@@ -164,7 +164,6 @@ export default function AddVendor({
       businessType: "",
       restaurantCuisineType: [],
       NIF: "",
-      branches: "",
       // openingHours: "",
       // closingHours: "",
       // closingDays: [],
@@ -221,7 +220,6 @@ export default function AddVendor({
       !!v.businessName?.trim() &&
       !!v.businessType &&
       !!v.NIF?.trim() &&
-      !!v.branches &&
       hasAnyPeriod(v.weeklySchedule) &&
       (v.businessType !== "restaurant" ||
         (Array.isArray(v.restaurantCuisineType) &&
@@ -415,7 +413,6 @@ export default function AddVendor({
         restaurantCuisineType: data.restaurantCuisineType,
       }),
       NIF: data.NIF?.toUpperCase(),
-      totalBranches: Number(data.branches),
       // Never send openingHours / closingHours / closingDays together with weeklySchedule
       weeklySchedule: normalizeSchedule(data.weeklySchedule),
     },
@@ -1173,27 +1170,6 @@ export default function AddVendor({
                             }}
                           />
                         )}
-                        <FormField
-                          control={form.control}
-                          name="branches"
-                          render={({ field }) => (
-                            <FormItem className="col-span-2">
-                              <FormLabel>
-                                {t("total_branches")}{" "}
-                                <span className="text-[#DC3173]">*</span>
-                              </FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder={t("total_branches")}
-                                  {...field}
-                                  min={0}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
                         <div className="col-span-2">
                           <p className="text-sm font-medium text-gray-700 mb-2">
                             {t("opening_hours")} <span className="text-[#DC3173]">*</span>
