@@ -150,7 +150,7 @@ export default function PayoutDetails({
   /** Fleet manager payouts: orderId → rider, to group the orders by rider. */
   orderRiders?: Record<string, TPayoutRider>;
 }) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const router = useRouter();
 
   // userModel, not the role: a branch's role is SUB_VENDOR, but its model is Vendor.
@@ -388,7 +388,7 @@ export default function PayoutDetails({
             </div>
           </motion.div>
 
-          {/* Invoice (created by the backend once the payout is settled) */}
+          {/* Invoice (once the payout is settled; drawn by /api/payout-invoice) */}
           {payout.invoiceUrl && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -410,7 +410,7 @@ export default function PayoutDetails({
                 </div>
                 <div className="flex items-center gap-3">
                   <a
-                    href={payout.invoiceUrl}
+                    href={`/api/payout-invoice/${encodeURIComponent(payout.payoutId)}?view=1&lang=${lang}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 text-sm text-[#DC3173] font-medium hover:underline"
@@ -419,7 +419,9 @@ export default function PayoutDetails({
                     {t("open_pdf")}
                   </a>
                   <Button asChild className="bg-[#DC3173] hover:bg-[#DC3173]/90">
-                    <a href={`/api/payout-invoice/${encodeURIComponent(payout.payoutId)}`}>
+                    <a
+                      href={`/api/payout-invoice/${encodeURIComponent(payout.payoutId)}?lang=${lang}`}
+                    >
                       <Download size={16} />
                       {t("download_invoice")}
                     </a>

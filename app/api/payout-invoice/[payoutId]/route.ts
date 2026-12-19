@@ -1,26 +1,17 @@
 // app/api/payout-invoice/[payoutId]/route.ts
 //
-// "Download invoice" on the payout details page. The invoice PDF lives on the
-// storage server, which sends no CORS headers, so the browser can't save it
-// under a file name by itself (the `download` attribute is ignored across
-// origins). This handler reads the payout with the admin's own session, then
-// streams its invoiceUrl back as an attachment.
+// The payout's invoice as a PDF. It is made here from the payout, in the same
+// design as the backend's own file (`invoiceUrl`), because that file's
+// "Subtotal after fees" also takes the tax off (see payoutInvoicePdf.ts).
+// `?view=1` opens it in the browser instead of downloading it;
+// `?lang=pt` gives it in Portuguese.
 import { NextRequest, NextResponse } from "next/server";
 import { getSinglePayoutReq } from "@/services/dashboard/payout/payout.service";
 import { TPayout } from "@/types/payout.type";
-
-/** Only our own storage hosts, so the handler can't be used to fetch anything else. */
-const isStorageUrl = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && /(^|\.)deligo\.pt$/.test(url.hostname);
-  } catch {
-    return false;
-  }
-};
+import { generatePayoutInvoicePdf } from "@/utils/pdf/payoutInvoicePdf";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ payoutId: string }> },
 ) {
   const { payoutId } = await params;
@@ -28,21 +19,18 @@ export async function GET(
     return NextResponse.json({ message: "Invalid payout id" }, { status: 400 });
   }
 
+  // Read with the admin's own session. No invoice until the payout is settled.
   const payout = (await getSinglePayoutReq(payoutId)) as Partial<TPayout>;
-  const invoiceUrl = payout?.invoiceUrl;
-  if (!invoiceUrl || !isStorageUrl(invoiceUrl)) {
+  if (!payout?.payoutId || !payout.invoiceUrl) {
     return NextResponse.json({ message: "Invoice not found" }, { status: 404 });
   }
 
-  const file = await fetch(invoiceUrl, { cache: "no-store" }).catch(() => null);
-  if (!file?.ok || !file.body) {
-    return NextResponse.json({ message: "Invoice unavailable" }, { status: 502 });
-  }
-
-  return new NextResponse(file.body, {
+  const disposition = req.nextUrl.searchParams.has("view") ? "inline" : "attachment";
+  const lang = req.nextUrl.searchParams.get("lang") === "pt" ? "pt" : "en";
+  return new NextResponse(generatePayoutInvoicePdf(payout, lang).output("arraybuffer"), {
     headers: {
-      "Content-Type": file.headers.get("content-type") || "application/pdf",
-      "Content-Disposition": `attachment; filename="invoice-${payout.payoutId ?? payoutId}.pdf"`,
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `${disposition}; filename="invoice-${payoutId}.pdf"`,
       "Cache-Control": "private, no-store",
     },
   });
