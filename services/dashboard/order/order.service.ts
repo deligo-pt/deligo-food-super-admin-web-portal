@@ -18,6 +18,7 @@ export const getAllOrdersReq = async (
   const orderStatus = queries.orderStatus || "";
   const orderType = queries.orderType || "";
   const paymentStatus = queries.paymentStatus || "";
+  const refundStatus = queries.refundStatus || "";
   const customerId = queries.customerId || "";
 
   const params = {
@@ -28,6 +29,7 @@ export const getAllOrdersReq = async (
     ...(orderStatus ? { orderStatus } : {}),
     ...(orderType ? { orderType } : {}),
     ...(paymentStatus ? { paymentStatus } : {}),
+    ...(refundStatus ? { refundStatus } : {}),
     ...(customerId ? { customerId } : {}),
   };
 
@@ -115,10 +117,36 @@ export const assignPartnerToOrder = async (orderId: string, data: any) => {
   return result;
 };
 
+// cancel an order that waits for a rider; `reason` is shown to the customer
+export const adminCancelOrderReq = async (
+  id: string,
+  body: { reason: string },
+) => {
+  const result = await catchAsync<TOrder>(async () => {
+    return await serverRequest.patch(`/orders/${id}/admin-cancel`, {
+      data: body,
+    });
+  });
+
+  return result;
+};
+
+// `refundStatus` comes back from a reconcile only
+type TRefundResult = { _id: string; refundStatus?: string };
+
 // refund order
 export const refundOrderReq = async (id: string) => {
-  const result = await catchAsync<TOrder>(async () => {
+  const result = await catchAsync<TRefundResult>(async () => {
     return await serverRequest.post(`/payment/reduniq/refund/${id}`);
+  });
+
+  return result;
+};
+
+// ask the gateway what happened to an earlier refund; never moves money
+export const reconcileRefundReq = async (id: string) => {
+  const result = await catchAsync<TRefundResult>(async () => {
+    return await serverRequest.post(`/payment/reduniq/refund/${id}/reconcile`);
   });
 
   return result;

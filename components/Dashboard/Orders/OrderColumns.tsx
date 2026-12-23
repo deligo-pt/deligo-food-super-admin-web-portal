@@ -24,20 +24,26 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { REFUND_STATUS } from "@/consts/order.const";
+import { canAdminCancel } from "@/utils/orderCancel";
+import { getRefundAction, REFUND_ACTION_LABEL, TRefundAction } from "@/utils/orderRefund";
 
 type TFunction = (key: string) => string;
 
 interface GetOrderColumnsParams {
     t: TFunction;
     router: AppRouterInstance;
-    setOrderId: (value: string) => void;
+    onRefundAction: (order: TOrder, action: TRefundAction) => void;
+    onCancelOrder: (order: TOrder) => void;
+    /** True while the list is being read again after a refund or cancel answer */
+    isRefreshing: boolean;
 }
 
 export function getOrderColumns({
     t,
     router,
-    setOrderId,
+    onRefundAction,
+    onCancelOrder,
+    isRefreshing,
 }: GetOrderColumnsParams): Column<TOrder>[] {
     return [
         {
@@ -183,6 +189,7 @@ export function getOrderColumns({
                     order.autoAcceptDeadlineAt &&
                     new Date(order.autoAcceptDeadlineAt).getTime() < Date.now();
 
+                const refundAction = getRefundAction(order);
                 const canAssignPartner = hasNoPartner && isDeadlineExpired;
 
                 return (
@@ -197,9 +204,21 @@ export function getOrderColumns({
                                 {t("view")}
                             </DropdownMenuItem>
 
-                            {order?.refundStatus === REFUND_STATUS.PENDING && (
-                                <DropdownMenuItem onClick={() => setOrderId(order?.orderId)}>
-                                    {t("refund")}
+                            {refundAction && (
+                                <DropdownMenuItem
+                                    disabled={isRefreshing}
+                                    onClick={() => onRefundAction(order, refundAction)}
+                                >
+                                    {t(REFUND_ACTION_LABEL[refundAction])}
+                                </DropdownMenuItem>
+                            )}
+
+                            {canAdminCancel(order) && (
+                                <DropdownMenuItem
+                                    disabled={isRefreshing}
+                                    onClick={() => onCancelOrder(order)}
+                                >
+                                    {t("cancel_order")}
                                 </DropdownMenuItem>
                             )}
 

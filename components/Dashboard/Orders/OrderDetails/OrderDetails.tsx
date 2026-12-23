@@ -3,12 +3,19 @@
 import OrderItemsTable from "@/components/Dashboard/Orders/OrderDetails/OrderItemsTable";
 import OrderPricingSummary from "@/components/Dashboard/Orders/OrderDetails/OrderPricingSummary";
 import OrderRatings from "@/components/Dashboard/Orders/OrderDetails/OrderRatings";
+import CancelOrderModal from "@/components/Dashboard/Orders/CancelOrderModal";
+import RefundModal from "@/components/Dashboard/Orders/RefundModal";
+import RefundStatusBadge from "@/components/Dashboard/Orders/RefundStatusBadge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ORDER_STATUS } from "@/consts/order.const";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
 import { TOrder } from "@/types/order.type";
 import { TRating } from "@/types/rating.type";
+import { orderReasonText } from "@/utils/orderReason";
+import { canAdminCancel } from "@/utils/orderCancel";
+import { getRefundAction, REFUND_ACTION_LABEL, TRefundAction } from "@/utils/orderRefund";
 import { format } from "date-fns";
 import { motion, Variants } from "framer-motion";
 import {
@@ -30,6 +37,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { formatDuration } from "@/utils/formatDuration";
 import { formatDay, getInitialSchedule } from "@/utils/weeklySchedule";
 
@@ -63,6 +71,12 @@ export default function OrderDetails({
 }: IProps) {
   const { t, lang } = useTranslation();
   const router = useRouter();
+
+  const refundAction = getRefundAction(order);
+  // The action is fixed when the dialog opens, whatever the order becomes
+  const [openAction, setOpenAction] = useState<TRefundAction | null>(null);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isRefreshing, startRefresh] = useTransition();
 
   const history = order?.statusHistory ?? [];
   const durationLabel = (start?: string | null, end?: string | null) => {
@@ -154,7 +168,27 @@ export default function OrderDetails({
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {canAdminCancel(order) && (
+              <Button
+                size="sm"
+                disabled={isRefreshing}
+                onClick={() => setIsCancelOpen(true)}
+                className="bg-white font-semibold text-[#DC3173] hover:bg-pink-50"
+              >
+                {t("cancel_order")}
+              </Button>
+            )}
+            {refundAction && (
+              <Button
+                size="sm"
+                disabled={isRefreshing}
+                onClick={() => setOpenAction(refundAction)}
+                className="bg-white font-semibold text-[#DC3173] hover:bg-pink-50"
+              >
+                {t(REFUND_ACTION_LABEL[refundAction])}
+              </Button>
+            )}
             <Badge
               className={cn(
                 "px-3 py-1 font-semibold border-0",
@@ -742,7 +776,7 @@ export default function OrderDetails({
 
                         {history.note && (
                           <p className="text-xs text-gray-600 mt-0.5">
-                            {history.note}
+                            {orderReasonText(history.note, t)}
                           </p>
                         )}
                       </div>
@@ -794,6 +828,16 @@ export default function OrderDetails({
                     {order?.deliveryPartnerCancelReason || "—"}
                   </p>
                 </div>
+                {order?.rejectReason && (
+                  <div>
+                    <span className="text-gray-500 block text-xs">
+                      {t("reject_reason")}
+                    </span>
+                    <p className="font-medium text-red-600 break-words">
+                      {orderReasonText(order.rejectReason, t)}
+                    </p>
+                  </div>
+                )}
                 {/* Cancel Reason (new) */}
                 {order?.cancelReason && (
                   <div>
@@ -1063,9 +1107,7 @@ export default function OrderDetails({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">{t("refund_status")}</span>
-                  <span className="font-medium">
-                    {order?.refundStatus || "N/A"}
-                  </span>
+                  <RefundStatusBadge status={order?.refundStatus} />
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">{t("is_deleted")}</span>
@@ -1267,6 +1309,23 @@ export default function OrderDetails({
           </div>
         </div>
       </motion.div>
+
+      {isCancelOpen && (
+        <CancelOrderModal
+          order={order}
+          onClose={() => setIsCancelOpen(false)}
+          onSettled={() => startRefresh(() => router.refresh())}
+        />
+      )}
+
+      {openAction && (
+        <RefundModal
+          order={order}
+          action={openAction}
+          onClose={() => setOpenAction(null)}
+          onSettled={() => startRefresh(() => router.refresh())}
+        />
+      )}
     </div>
   );
 }

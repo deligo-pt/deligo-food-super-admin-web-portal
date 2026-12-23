@@ -12,6 +12,7 @@ export default async function AllOrdersPage({ searchParams }: IProps) {
   return (
     <Orders
       ordersResult={ordersResult}
+      showFilters
       title="all_orders"
       subtitle="manage_all_customer_orders_realtime"
     />
