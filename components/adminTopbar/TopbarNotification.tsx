@@ -16,6 +16,7 @@ import {
 import { TMeta } from "@/types";
 import { TNotification } from "@/types/notification.type";
 import { queryStringFormatter } from "@/utils/formatter";
+import { refundAlertLink } from "@/utils/refundAlert";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell } from "lucide-react";
 import Link from "next/link";
@@ -68,6 +69,7 @@ export default function TopbarNotification() {
     meta?: TMeta;
   }>({ data: [] });
 
+  const [isOpen, setIsOpen] = useState(false);
   const [action, setAction] = useState<ActiveAction>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -157,6 +159,9 @@ export default function TopbarNotification() {
   };
 
   const getNotificationLink = (notification: TNotification): string | null => {
+    const refundLink = refundAlertLink(notification?.data);
+    if (refundLink) return refundLink;
+
     const orderId = notification?.data?.orderId;
     const orderStatus = notification?.data?.orderStatus;
 
@@ -168,6 +173,9 @@ export default function TopbarNotification() {
 
   const handleNotificationClick = (notification: TNotification) => {
     markSingleAsRead(notification);
+
+    // The open menu would cover the order page's Refund button
+    if (refundAlertLink(notification?.data)) setIsOpen(false);
 
     const issue = getDeliveryIssue(notification);
     if (issue) {
@@ -372,7 +380,7 @@ export default function TopbarNotification() {
 
   return (
     <div className="relative shrink-0">
-      <Popover>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <motion.button
             whileHover={{ scale: 1.06 }}

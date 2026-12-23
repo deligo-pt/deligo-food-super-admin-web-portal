@@ -24,10 +24,14 @@ messaging.onBackgroundMessage((payload) => {
   //   payload,
   // );
 
-  const { title, body, orderId, channelId } = payload.data || {};
+  const { title, body, orderId, channelId, type } = payload.data || {};
+
+  // Same types as utils/refundAlert.ts
+  const isRefundAlert =
+    type === "REFUND_PENDING" || type === "REFUND_OUTCOME_UNKNOWN";
 
   const url =
-    channelId === "order_notification"
+    channelId === "order_notification" || (isRefundAlert && orderId)
       ? "/admin/all-orders/" + orderId
       : "/admin/dashboard";
 

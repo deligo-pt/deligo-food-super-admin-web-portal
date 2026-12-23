@@ -291,4 +291,5 @@ export interface TOrder {
     attempts: number;
   };
   cancelReason?: string | null;
+  rejectReason?: string | null;
 }

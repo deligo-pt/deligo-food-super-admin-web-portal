@@ -7,9 +7,9 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { getOrderColumns } from "./OrderColumns";
 import ReusableTable from "@/components/common/ReusableTable";
-import { refundOrderReq } from "@/services/dashboard/order/order.service";
-import { toast } from "sonner";
-import { useState } from "react";
+import { TRefundAction } from "@/utils/orderRefund";
+import { useState, useTransition } from "react";
+import CancelOrderModal from "./CancelOrderModal";
 import RefundModal from "./RefundModal";
 import { TMeta } from "@/types";
 
@@ -21,31 +21,19 @@ interface IProps {
 export default function OrderTable({ orders, meta }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const [orderId, setOrderId] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleRefundOrder = async () => {
-    if (!orderId) return;
-
-    const toastId = toast.loading("Refunding! Please wait....");
-    setIsSubmitting(true);
-    const res = await refundOrderReq(orderId);
-
-    if (res.success) {
-      toast.success(res?.message || "Refunded successfully!", { id: toastId });
-      router.refresh();
-      setIsSubmitting(false);
-      setOrderId("");
-    } else {
-      toast.error(res?.message || "Refunded failed!", { id: toastId });
-      setIsSubmitting(false);
-    }
-  }
+  const [target, setTarget] = useState<{
+    order: TOrder;
+    action: TRefundAction;
+  } | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<TOrder | null>(null);
+  const [isRefreshing, startRefresh] = useTransition();
 
   const columns = getOrderColumns({
     t,
     router,
-    setOrderId
+    onRefundAction: (order, action) => setTarget({ order, action }),
+    onCancelOrder: setCancelTarget,
+    isRefreshing,
   });
 
   return (
@@ -62,12 +50,21 @@ export default function OrderTable({ orders, meta }: IProps) {
         emptyMessage={t("no_orders_found")}
       />
 
-      <RefundModal
-        open={!!orderId}
-        onOpenChange={() => setOrderId("")}
-        onConfirm={handleRefundOrder}
-        isSubmitting={isSubmitting}
-      />
+      {cancelTarget && (
+        <CancelOrderModal
+          order={cancelTarget}
+          onClose={() => setCancelTarget(null)}
+          onSettled={() => startRefresh(() => router.refresh())}
+        />
+      )}
+
+      {target && (
+        <RefundModal
+          {...target}
+          onClose={() => setTarget(null)}
+          onSettled={() => startRefresh(() => router.refresh())}
+        />
+      )}
     </motion.div>
   );
 }

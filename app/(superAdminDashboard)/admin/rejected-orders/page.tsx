@@ -16,6 +16,7 @@ export default async function RejectedOrdersPage({ searchParams }: IProps) {
     return (
         <Orders
             ordersResult={ordersResult}
+            showFilters
             title="rejected_orders"
             subtitle="rejected_orders_desc"
         />

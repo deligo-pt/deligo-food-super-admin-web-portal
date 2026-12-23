@@ -16,6 +16,7 @@ export default async function CancelledOrdersPage({ searchParams }: IProps) {
   return (
     <Orders
       ordersResult={ordersResult}
+      showFilters
       title="cancelled_orders"
       subtitle="cancelled_orders_desc"
     />
