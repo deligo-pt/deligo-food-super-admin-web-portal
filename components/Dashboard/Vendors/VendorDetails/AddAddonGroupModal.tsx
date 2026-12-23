@@ -10,6 +10,7 @@ import {
     commonPrice,
     commonSdr,
     commonTax,
+    firstGroupError,
     kindOfOptions,
     sortByName,
     presentText,
@@ -47,8 +48,8 @@ import { TAddonGroup, TAddonOption } from "@/types/add-ons.type";
 import { TTax } from "@/types/tax.type";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { KeyboardEvent, useEffect, useMemo, useState } from "react";
-import { Path, useFieldArray, useForm, UseFormReturn } from "react-hook-form";
+import { KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FieldErrors, Path, useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
 import { useStore } from "@/store/store";
@@ -378,6 +379,7 @@ export default function AddAddonGroupModal({
     const { lang } = useStore();
     const L = lang as Lang;
     const router = useRouter();
+    const formRef = useRef<HTMLFormElement>(null);
 
     const isEditMode = actionType === "edit";
     const isCloneMode = actionType === "clone";
@@ -787,8 +789,28 @@ export default function AddAddonGroupModal({
     const onSubmit = (data: TAddonGroupForm) =>
         isEditMode ? handleEditGroup(data) : handleCreateGroup(data);
 
-    const onInvalid = () =>
-        toast.error("Please fix the highlighted errors.");
+    /** Says which box is wrong and scrolls to it. */
+    const onInvalid = (invalid: FieldErrors<TAddonGroupForm>) => {
+        const first = firstGroupError(invalid as Record<string, unknown>);
+        if (!first) return;
+        const boxes = {
+            title: t("group_title"),
+            name: t("addon_group_name"),
+            min: t("min_select"),
+            max: t("max_select"),
+            options: "",
+        };
+        const option = first.option === undefined ? undefined : form.getValues(`options.${first.option}`);
+        const optionName = option?.name?.[L] || option?.name?.en || option?.name?.pt || "";
+        const where = first.option === undefined ? boxes[first.field] : `#${first.option + 1} ${optionName}`.trim();
+        toast.error(where ? `${where}: ${t(first.message)}` : t(first.message));
+        // After the render that shows the message.
+        setTimeout(() => {
+            formRef.current
+                ?.querySelector('[data-slot="form-message"], [data-form-error]')
+                ?.scrollIntoView({ block: "center", behavior: "smooth" });
+        }, 50);
+    };
 
     // array-level error (e.g. "At least one option...")
     const optionsRootError =
@@ -816,6 +838,7 @@ export default function AddAddonGroupModal({
 
                 <Form {...form}>
                     <form
+                        ref={formRef}
                         onSubmit={form.handleSubmit(onSubmit, onInvalid)}
                         className="mt-4 space-y-4"
                     >
@@ -1052,7 +1075,7 @@ export default function AddAddonGroupModal({
                             </label>
 
                             {optionsRootError && (
-                                <p className="text-sm text-destructive">{optionsRootError}</p>
+                                <p data-form-error className="text-sm text-destructive">{t(optionsRootError)}</p>
                             )}
 
                             {/* existing + new options (all editable) */}

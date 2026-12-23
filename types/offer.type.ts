@@ -2,7 +2,8 @@ import { TAdmin } from "./admin.type";
 import { TVendor } from "./user.type";
 
 // BOGO is kept only so old offers still render. New offers use BUY_AND_REWARD.
-export type TOfferType = "PERCENT" | "FLAT" | "BUY_AND_REWARD" | "BOGO";
+// FREE_DELIVERY takes the delivery fee off; it has no discount value, product scope or first-order fields.
+export type TOfferType = "PERCENT" | "FLAT" | "BUY_AND_REWARD" | "BOGO" | "FREE_DELIVERY";
 
 type TLocalized = { en?: string; pt?: string };
 

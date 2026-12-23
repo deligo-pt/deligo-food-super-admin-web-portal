@@ -6,6 +6,7 @@ import { TResponse } from "@/types";
 import { TPayout } from "@/types/payout.type";
 import { catchAsync } from "@/utils/catchAsync";
 import { formatPrice } from "@/utils/formatPrice";
+import { payoutNet } from "@/utils/payoutNet";
 import { removeUnderscore } from "@/utils/formatter";
 import { postData } from "@/utils/requests";
 import { format } from "date-fns";
@@ -233,7 +234,7 @@ export default function PayoutSettlement({ payout }: IProps) {
                   {payout.payoutId}
                 </p>
                 <p className="text-2xl font-bold">
-                  €{formatPrice(Number(payout.amount) || 0)}
+                  €{formatPrice(payoutNet(payout))}
                 </p>
               </div>
             </div>

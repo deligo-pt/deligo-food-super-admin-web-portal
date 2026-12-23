@@ -75,6 +75,7 @@ export default function BroadcastCenter({
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -140,6 +141,8 @@ export default function BroadcastCenter({
       title,
       body: body,
       type: notificationCategory,
+      // Optional picture: a link from `POST /uploads` (the server takes `imageUrl`)
+      ...(imageUrl ? { imageUrl } : {}),
       data: {
         click_action: "",
         screen: "",
@@ -158,6 +161,7 @@ export default function BroadcastCenter({
       setTimeout(() => {
         setTitle("");
         setBody("");
+        setImageUrl("");
         setSelectedRoles([]);
         setShowPreview(false);
         setSelectedUsers({
@@ -245,6 +249,8 @@ export default function BroadcastCenter({
               setTitle={setTitle}
               body={body}
               setBody={setBody}
+              imageUrl={imageUrl}
+              setImageUrl={setImageUrl}
               itemVariants={itemVariants}
             />
           </div>
@@ -305,6 +311,7 @@ export default function BroadcastCenter({
               title={title}
               commType={commType}
               message={body}
+              imageUrl={imageUrl}
               showPreview={showPreview}
             />
           </div>

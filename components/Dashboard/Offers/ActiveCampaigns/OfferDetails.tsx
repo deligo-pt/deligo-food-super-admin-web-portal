@@ -35,6 +35,7 @@ import {
   TargetIcon,
   TrashIcon,
   TrendingUpIcon,
+  TruckIcon,
   UserCheckIcon,
   UsersIcon,
   WalletIcon,
@@ -149,9 +150,19 @@ export default function OfferDetails({ offer }: IProps) {
       label: t("offer_type_buy_and_reward"),
       textColor: "text-purple-700",
     },
+    FREE_DELIVERY: {
+      icon: TruckIcon,
+      label: t("free_delivery"),
+      textColor: "text-sky-700",
+    },
   };
 
-  const config = offerTypeConfig[offer.offerType];
+  // A type this page doesn't know yet still opens (it used to crash).
+  const config = offerTypeConfig[offer.offerType] ?? {
+    icon: TagIcon,
+    label: offer.offerType,
+    textColor: "text-gray-700",
+  };
   const IconComponent = config.icon;
 
   const rewardTypeLabel: Record<string, string> = {
@@ -332,9 +343,14 @@ export default function OfferDetails({ offer }: IProps) {
                   }}
                   className="w-24 h-24 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center"
                 >
-                  <span className="text-4xl font-black text-white">
-                    {getDiscountDisplay()}
-                  </span>
+                  {offer.offerType === "FREE_DELIVERY" ? (
+                    // The label is too long for this box; the truck says it.
+                    <TruckIcon className="w-12 h-12 text-white" aria-label={t("free_delivery")} />
+                  ) : (
+                    <span className="text-4xl font-black text-white">
+                      {getDiscountDisplay()}
+                    </span>
+                  )}
                 </motion.div>
                 <div>
                   <motion.div
@@ -581,7 +597,14 @@ export default function OfferDetails({ offer }: IProps) {
               label: t("min_order"),
               value: offer.minOrderAmount ? `€${offer.minOrderAmount}` : 0,
             },
-            {
+            offer.offerType === "FREE_DELIVERY"
+              ? {
+                  // Free delivery has no discount amount: show what it takes off instead
+                  icon: TruckIcon,
+                  label: t("delivery_charge"),
+                  value: t("free_delivery"),
+                }
+              : {
               icon: TargetIcon,
               label: t("max_discount"),
               value: offer.maxDiscountAmount

@@ -44,6 +44,10 @@ export function formatOfferDiscount(offer: TOffer): string {
         }
         case "BOGO":
             return `Buy ${offer.bogo?.buyQty} get ${offer.bogo?.getQty}`;
+        case "FREE_DELIVERY":
+            return offer.minOrderAmount
+                ? `Free delivery over €${offer.minOrderAmount}`
+                : "Free delivery";
         default:
             return "";
     }

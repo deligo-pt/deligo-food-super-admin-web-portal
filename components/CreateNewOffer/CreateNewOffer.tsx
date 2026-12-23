@@ -173,6 +173,18 @@ export default function CreateNewOffer({
       name: ["offerType", "isAutoApply", "scopeType", "scopeProducts"],
     });
 
+  const isFreeDelivery = watchOfferType === "FREE_DELIVERY";
+
+  // Free delivery has no discount, product scope or first-order settings: clear them on switching to it.
+  useEffect(() => {
+    if (!isFreeDelivery) return;
+    form.setValue("isFirstOrder", false);
+    form.setValue("discountValue", 0);
+    form.setValue("maxDiscountAmount", 0);
+    form.setValue("scopeType", "ALL_PRODUCTS");
+    form.setValue("scopeProducts", []);
+  }, [isFreeDelivery, form]);
+
   /* selection helpers */
   const toggleProduct = (id: string) => {
     const current = form.getValues("scopeProducts") || [];
@@ -272,6 +284,15 @@ export default function CreateNewOffer({
 
       if (data.userUsageLimit === "") {
         delete payload.userUsageLimit;
+      }
+
+      // The server refuses these on a free delivery offer.
+      if (data.offerType === "FREE_DELIVERY") {
+        delete payload.discountValue;
+        delete payload.maxDiscountAmount;
+        delete payload.scopeType;
+        delete payload.scopeProducts;
+        delete payload.eligibility;
       }
       console.log("payload", payload);
       const result = await createOfferReq(payload);
@@ -454,9 +475,9 @@ export default function CreateNewOffer({
                               <SelectItem value="FLAT">
                                 {t("flat_amount_off")}
                               </SelectItem>
-                              {/* <SelectItem value="FREE_DELIVERY">
-                                  {t("free_delivery")}
-                                </SelectItem> */}
+                              <SelectItem value="FREE_DELIVERY">
+                                {t("free_delivery")}
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
@@ -466,7 +487,13 @@ export default function CreateNewOffer({
                   )}
                 />
 
-                <FirstOrderOfferCard scope="GLOBAL" />
+                {isFreeDelivery ? (
+                  <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+                    {t("free_delivery_offer_hint")}
+                  </p>
+                ) : (
+                  <FirstOrderOfferCard scope="GLOBAL" />
+                )}
 
                 {/* CONDITIONAL INPUTS */}
                 {watchOfferType === "PERCENT" && (
@@ -673,6 +700,7 @@ export default function CreateNewOffer({
                           <div className="space-y-2">
                             <FormLabel className="font-medium text-sm text-gray-700">
                               {t("users_usage_limit")}
+                              {isFreeDelivery && <span className="text-red-600"> *</span>}
                             </FormLabel>
                             <Input
                               placeholder="Users usage limit"
@@ -770,8 +798,8 @@ export default function CreateNewOffer({
                 />
               </div>}
 
-              {/* APPLICABLE PRODUCTS */}
-              <div className="space-y-4">
+              {/* APPLICABLE PRODUCTS (not for free delivery) */}
+              {!isFreeDelivery && <div className="space-y-4">
                 <h2 className="font-bold text-lg">{t("applicable_products")}</h2>
                 <Separator />
 
@@ -831,7 +859,7 @@ export default function CreateNewOffer({
                     )}
                   />
                 )}
-              </div>
+              </div>}
 
               {/* ACTION */}
               <div className="pt-4 flex justify-end gap-4">

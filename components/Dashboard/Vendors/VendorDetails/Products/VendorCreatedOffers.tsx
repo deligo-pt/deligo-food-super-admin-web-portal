@@ -58,7 +58,9 @@ const VendorCreatedOffers = ({ offerData, vendorId, businessName }: IProps) => {
                 ? t("flat_offer")
                 : offer.offerType === "BUY_AND_REWARD"
                     ? "Buy & Reward"
-                    : t("bogo_offer");
+                    : offer.offerType === "FREE_DELIVERY"
+                        ? t("free_delivery")
+                        : t("bogo_offer");
 
     // vendor businessname or  branch name
     useVendorTopbarTitle(businessName);

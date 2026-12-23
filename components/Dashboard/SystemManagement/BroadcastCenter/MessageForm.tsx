@@ -7,6 +7,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import { useEffect } from 'react';
+import BroadcastImage from './BroadcastImage';
 import {
     Bold,
     Italic,
@@ -21,6 +22,8 @@ interface IProps {
     setTitle: (value: string) => void;
     body: string;
     setBody: (value: string) => void;
+    imageUrl: string;
+    setImageUrl: (url: string) => void;
     itemVariants: Variants;
 }
 
@@ -29,6 +32,8 @@ export default function MessageForm({
     setTitle,
     body,
     setBody,
+    imageUrl,
+    setImageUrl,
     itemVariants,
 }: IProps) {
     const { t } = useTranslation();
@@ -170,6 +175,8 @@ export default function MessageForm({
                     </div>
                 </div>
             </div>
+
+            <BroadcastImage imageUrl={imageUrl} setImageUrl={setImageUrl} />
 
             {/* Important: Restore list styles that Tailwind removes */}
             <style jsx global>{`

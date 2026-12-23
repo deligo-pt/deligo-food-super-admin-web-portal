@@ -1,19 +1,31 @@
 import type { TPayout } from "@/types/payout.type";
 
+type PayoutMoney = Partial<Pick<TPayout, "amount" | "includedOrders" | "sdrAmount">>;
+
+const cents = (value?: number) => Math.round((Number(value) || 0) * 100);
+
 /**
- * A payout's net payout, as the backend sends it per order: the sum of
- * `includedOrders[].netPayout` (which includes the SDR refund on older
- * payouts, whose `amount` leaves it out) plus the payout's own `sdrAmount`
- * (newer payouts, where the SDR isn't on the orders). A payout without orders (e.g. some fleet
- * manager payouts) has only `amount`, which is then its net payout.
+ * What a payout is made of, in cents:
+ * subtotal (gross sales - platform fee; the tax is already inside the gross
+ * sales) + SDR refund = total. Used by the payout pages and the invoice, so
+ * they always show the same amount.
+ *
+ * The backend's `amount` is the total, except on older payouts, where it
+ * leaves the SDR refund out: those get it added here.
  */
-export function payoutNet(payout: Pick<TPayout, "amount" | "includedOrders" | "sdrAmount">): number {
+export function payoutBreakdown(payout: PayoutMoney) {
   const orders = payout.includedOrders ?? [];
-  if (!orders.length) return Number(payout.amount) || 0;
-  // Newer payouts book the SDR on the payout (`sdrAmount`) instead of the orders.
-  const cents = orders.reduce(
-    (sum, o) => sum + Math.round((Number(o.netPayout) || 0) * 100),
-    Math.round((Number(payout.sdrAmount) || 0) * 100),
-  );
-  return cents / 100;
+  const amount = cents(payout.amount);
+  // The SDR is on the orders, on the payout (`sdrAmount`), or repeated on both.
+  const sdr =
+    orders.reduce((sum, o) => sum + cents(o.sdrReimbursement), 0) || cents(payout.sdrAmount);
+  // Without orders (some fleet manager payouts) there is only the amount.
+  const subtotal = orders.length
+    ? orders.reduce((sum, o) => sum + cents(o.grossEarnings) - cents(o.platformDeduction), 0)
+    : amount - sdr;
+  const total = amount === subtotal ? subtotal + sdr : amount;
+  return { subtotal, sdr, total, matches: subtotal + sdr === total };
 }
+
+/** The payout's total in euros. */
+export const payoutNet = (payout: PayoutMoney): number => payoutBreakdown(payout).total / 100;

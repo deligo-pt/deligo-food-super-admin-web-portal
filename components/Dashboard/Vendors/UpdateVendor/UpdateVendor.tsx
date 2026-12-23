@@ -181,7 +181,6 @@ export default function UpdateVendor({
       businessType: "",
       restaurantCuisineType: [],
       NIF: "",
-      branches: "1",
       // openingHours: "",
       // closingHours: "",
       // closingDays: [],
@@ -236,7 +235,6 @@ export default function UpdateVendor({
       businessType: vendor?.businessDetails?.businessTypeSlug || "",
       restaurantCuisineType: cuisineSlugs,
       NIF: vendor?.businessDetails?.NIF || "",
-      branches: vendor?.businessDetails?.totalBranches?.toString() || "1",
       // weeklySchedule when the vendor has one, otherwise legacy hours converted to the new shape
       weeklySchedule: getInitialSchedule(vendor?.businessDetails),
       street: vendor?.businessLocation?.street || "",
@@ -295,7 +293,6 @@ export default function UpdateVendor({
       !!v.businessName?.trim() &&
       !!v.businessType &&
       !!v.NIF?.trim() &&
-      !!v.branches &&
       hasAnyPeriod(v.weeklySchedule) &&
       (v.businessType !== "restaurant" ||
         (Array.isArray(v.restaurantCuisineType) &&
@@ -398,7 +395,6 @@ export default function UpdateVendor({
     const originalBusinessType =
       vendor?.businessDetails?.businessTypeSlug || "";
     const originalNIF = vendor?.businessDetails?.NIF || "";
-    const originalBranches = vendor?.businessDetails?.totalBranches ?? 0;
 
     // const originalOpeningHours = vendor?.businessDetails?.openingHours || "";
     // const originalClosingHours = vendor?.businessDetails?.closingHours || "";
@@ -428,7 +424,6 @@ export default function UpdateVendor({
       hasChanged(data.businessType, originalBusinessType) ||
       hasChanged(data.restaurantCuisineType, originalCuisineSlugs) ||
       hasChanged(data.NIF?.toUpperCase(), originalNIF) ||
-      hasChanged(Number(data.branches), originalBranches) ||
       scheduleChanged;
 
     if (businessDetailsChanged) {
@@ -454,9 +449,6 @@ export default function UpdateVendor({
       }
       if (hasChanged(data.NIF?.toUpperCase(), originalNIF)) {
         vendorData.businessDetails.NIF = data.NIF?.toUpperCase();
-      }
-      if (hasChanged(Number(data.branches), originalBranches)) {
-        vendorData.businessDetails.totalBranches = Number(data.branches);
       }
       if (scheduleChanged) {
         // the array is replaced as a whole: always the full 7 days
@@ -1237,27 +1229,6 @@ export default function UpdateVendor({
                           }}
                         />
                       )}
-                      <FormField
-                        control={form.control}
-                        name="branches"
-                        render={({ field }) => (
-                          <FormItem className="col-span-2">
-                            <FormLabel>
-                              {t("total_branches")}{" "}
-                              <span className="text-[#DC3173]">*</span>
-                            </FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                placeholder={t("total_branches")}
-                                {...field}
-                                min={0}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
 
                       <div className="col-span-2">
                         <p className="text-sm font-medium text-gray-700 mb-2">

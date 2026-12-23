@@ -16,8 +16,8 @@ export const offerValidation = z
     }),
 
     offerType: z.enum(
-      ["PERCENT", "FLAT"],
-      "Offer type must be one of the following: PERCENT, FLAT",
+      ["PERCENT", "FLAT", "FREE_DELIVERY"],
+      "Offer type must be one of the following: PERCENT, FLAT, FREE_DELIVERY",
     ),
 
     discountValue: z
@@ -73,8 +73,19 @@ export const offerValidation = z
       "Description is required"
     );
   })
+  // The server refuses a free delivery offer without a per-customer limit.
   .refine(
     (data) =>
+      data.offerType !== "FREE_DELIVERY" ||
+      (!!data.userUsageLimit && data.userUsageLimit.trim() !== ""),
+    {
+      message: "offer_err_usage_limit_required",
+      path: ["userUsageLimit"],
+    },
+  )
+  .refine(
+    (data) =>
+      data.offerType === "FREE_DELIVERY" ||
       data.scopeType !== "SPECIFIC_PRODUCTS" ||
       (!!data.scopeProducts && data.scopeProducts.length > 0),
     { message: "Select at least one product", path: ["scopeProducts"] },
@@ -225,7 +236,7 @@ export const vendorOfferValidation = z
     title: localizedTextSchema,
     description: offerDescriptionSchema,
 
-    offerType: z.enum(["PERCENT", "FLAT", "BUY_AND_REWARD"], {
+    offerType: z.enum(["PERCENT", "FLAT", "BUY_AND_REWARD", "FREE_DELIVERY"], {
       error: "offer_err_type_required",
     }),
 
@@ -318,6 +329,18 @@ export const vendorOfferValidation = z
     if (data.offerType === "FLAT" && data.discountValue != null) {
       if ((data.minOrderAmount ?? 0) < 2 * data.discountValue) {
         add("offer_err_flat_min_order", ["minOrderAmount"]);
+      }
+    }
+
+    // ── FREE_DELIVERY ────────────────────────────────────────────────────────
+    // No discount, product scope or first-order fields (the form doesn't send them).
+    // The server requires a per-customer limit.
+    if (data.offerType === "FREE_DELIVERY") {
+      if (!data.userUsageLimit?.trim()) {
+        add("offer_err_usage_limit_required", ["userUsageLimit"]);
+      }
+      if (!data.isAutoApply && !data.code?.trim()) {
+        add("offer_err_promo_code", ["code"]);
       }
     }
 

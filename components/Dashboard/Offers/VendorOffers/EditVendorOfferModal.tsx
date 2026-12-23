@@ -71,6 +71,7 @@ const TYPE_LABEL: Record<string, string> = {
     PERCENT: "Percentage discount",
     FLAT: "Flat amount off",
     BUY_AND_REWARD: "Buy & Reward",
+    FREE_DELIVERY: "Free delivery",
 };
 
 const countLabel = (n: number, noun: string) =>
@@ -452,6 +453,9 @@ function EditOfferForm({
     });
 
     const isBuyReward = offerType === "BUY_AND_REWARD";
+    // Free delivery has no discount, product scope or "already-discounted products" setting.
+    const isFreeDelivery = offerType === "FREE_DELIVERY";
+    const isDiscount = !isBuyReward && !isFreeDelivery;
 
     const productsById = useMemo(() => {
         const map = new Map<string, TProduct>();
@@ -639,7 +643,11 @@ function EditOfferForm({
                     : {}),
             };
 
-            if (!isBuyReward) {
+            if (isFreeDelivery) {
+                if (!data.isAutoApply && data.code) {
+                    payload.code = data.code.toUpperCase();
+                }
+            } else if (!isBuyReward) {
                 payload.discountValue = data.discountValue;
                 payload.allowDiscountedProducts = !!data.allowDiscountedProducts;
                 if (data.offerType === "PERCENT") {
@@ -785,7 +793,7 @@ function EditOfferForm({
                     />
 
                     {/* PERCENT / FLAT */}
-                    {!isBuyReward && (
+                    {isDiscount && (
                         <>
                             <div className="flex flex-col gap-5 md:flex-row">
                                 <NumberField
@@ -1150,7 +1158,10 @@ function EditOfferForm({
                         name="userUsageLimit"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>{t("users_usage_limit")}</FormLabel>
+                                <FormLabel>
+                                    {t("users_usage_limit")}
+                                    {isFreeDelivery && <span className="text-red-600"> *</span>}
+                                </FormLabel>
                                 <FormControl>
                                     <Input
                                         type="number"
@@ -1253,7 +1264,7 @@ function EditOfferForm({
                         />
                     )}
 
-                    {!isBuyReward && (
+                    {isDiscount && (
                         <CheckboxField
                             control={control}
                             name="allowDiscountedProducts"
