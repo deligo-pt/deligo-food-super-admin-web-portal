@@ -435,6 +435,14 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
                 }
             }
 
+            // Free delivery: only the common fields above (no discount, scope or first-order).
+            if (data.offerType === "FREE_DELIVERY") {
+                delete offerData.eligibility;
+                if (!data.isAutoApply && data.code) {
+                    offerData.code = data.code.toUpperCase();
+                }
+            }
+
             if (data.offerType === "BUY_AND_REWARD" && data.buyAndReward) {
                 offerData.isAutoApply = true;
 
@@ -736,6 +744,12 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
                                                     if (val === "BUY_AND_REWARD") {
                                                         setValue("isAutoApply", true);
                                                     }
+                                                    // No discount, product scope or first-order settings on free delivery.
+                                                    if (val === "FREE_DELIVERY") {
+                                                        setValue("isFirstOrder", false);
+                                                        setValue("scopeType", undefined);
+                                                        setValue("scopeProducts", []);
+                                                    }
                                                 }}
                                                 value={field.value}
                                             >
@@ -756,6 +770,9 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
                                                     </SelectItem>
                                                     <SelectItem value="BUY_AND_REWARD">
                                                         {t("buy_and_reward")}
+                                                    </SelectItem>
+                                                    <SelectItem value="FREE_DELIVERY">
+                                                        {t("free_delivery")}
                                                     </SelectItem>
                                                 </SelectContent>
                                             </Select>
@@ -1274,7 +1291,13 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
                                     </div>
                                 )}
 
-                                <FirstOrderOfferCard scope="VENDOR" />
+                                {watchOfferType === "FREE_DELIVERY" ? (
+                                    <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+                                        {t("free_delivery_offer_hint")}
+                                    </p>
+                                ) : (
+                                    <FirstOrderOfferCard scope="VENDOR" />
+                                )}
                             </div>
 
                             <div className="space-y-4">
@@ -1390,6 +1413,9 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
                                         <FormItem>
                                             <FormLabel>
                                                 {t("users_usage_limit")}
+                                                {watchOfferType === "FREE_DELIVERY" && (
+                                                    <span className="text-red-600"> *</span>
+                                                )}
                                             </FormLabel>
                                             <FormControl>
                                                 <Input

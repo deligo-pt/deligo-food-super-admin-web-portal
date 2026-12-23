@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { TOfferType } from "@/types/offer.type";
 import { TOfferStatus } from "@/utils/offer.util";
-import { Flame, Gift, Percent, ShieldCheck, Sparkles, Tag } from "lucide-react";
+import { Flame, Gift, Percent, ShieldCheck, Sparkles, Tag, Truck } from "lucide-react";
 
 export const STATUS_STYLES: Record<
     TOfferStatus,
@@ -64,6 +64,7 @@ export function OfferTypeIcon({
             {type === "FLAT" && <Flame size={size} />}
             {type === "BUY_AND_REWARD" && <Gift size={size} />}
             {type === "BOGO" && <Tag size={size} />}
+            {type === "FREE_DELIVERY" && <Truck size={size} />}
         </div>
     );
 }

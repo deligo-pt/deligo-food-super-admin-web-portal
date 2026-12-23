@@ -3,15 +3,18 @@ import { AnimatePresence } from "framer-motion";
 import { BellIcon, MailIcon } from "lucide-react";
 import { motion } from 'framer-motion';
 import { useTranslation } from "@/hooks/use-translation";
+import Image from "next/image";
 
 interface IProps {
     commType: "PUSH" | "BOTH" | "EMAIL";
     title: string;
     message: string;
+    /** Optional broadcast picture (link). */
+    imageUrl?: string;
     showPreview: boolean;
 }
 
-export default function PreviewCard({ commType, title, message, showPreview }: IProps) {
+export default function PreviewCard({ commType, title, message, imageUrl, showPreview }: IProps) {
     const { t } = useTranslation();
 
     return (
@@ -82,6 +85,15 @@ export default function PreviewCard({ commType, title, message, showPreview }: I
                                         <p className="text-xs text-gray-600 mt-1 line-clamp-2">
                                             {message || "Notification message preview..."}
                                         </p>
+                                        {imageUrl && (
+                                            <Image
+                                                src={imageUrl}
+                                                alt={t("broadcast_image")}
+                                                width={240}
+                                                height={120}
+                                                className="mt-2 h-28 w-full rounded-lg object-cover"
+                                            />
+                                        )}
                                     </div>
                                 </div>
                             </div>

@@ -15,6 +15,7 @@ const FORM_FIELDS = new Set([
     "expiresAt",
     "userUsageLimit",
     "isActive",
+    "scopeType",
 ]);
 
 const ERROR_KEYS: Record<string, { message: string; field?: string }> = {
@@ -34,6 +35,10 @@ const ERROR_KEYS: Record<string, { message: string; field?: string }> = {
     },
     FIRST_ORDER_OFFER_ADMIN_ONLY: {
         message: "Only admins can create or change a global first-order offer.",
+    },
+    FREE_DELIVERY_FIELD_NOT_ALLOWED: {
+        message:
+            "A free delivery offer can't have a discount, a product scope or first-order settings.",
     },
     OFFER_LOCKED_BY_ADMIN: {
         message: "This offer was created by an admin and can't be edited by the vendor.",

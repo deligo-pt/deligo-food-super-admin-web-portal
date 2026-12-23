@@ -105,7 +105,9 @@ export function getCampaignColumns({
                     ? `${offer.discountValue}%`
                     : offer.offerType === "FLAT"
                         ? `€${offer.discountValue}`
-                        : "N/A",
+                        : offer.offerType === "FREE_DELIVERY"
+                            ? t("free_delivery")
+                            : "N/A",
         },
         // {
         //     header: (
