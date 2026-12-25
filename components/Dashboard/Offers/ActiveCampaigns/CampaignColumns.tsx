@@ -7,6 +7,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TOffer } from "@/types/offer.type";
+import { isPlatformFreeDelivery } from "@/utils/offer.util";
 import { format } from "date-fns";
 import {
     CircleCheckBig,
@@ -164,11 +165,11 @@ export function getCampaignColumns({
                             {t("view")}
                         </DropdownMenuItem>
 
-                        {/* {(role === "ADMIN" || role === "SUPER_ADMIN") && offer.offerType !== "BOGO" && (
+                        {(role === "ADMIN" || role === "SUPER_ADMIN") && isPlatformFreeDelivery(offer) && (
                             <DropdownMenuItem onClick={() => handleOpenEditModal(offer)}>
                                 {t("edit")}
                             </DropdownMenuItem>
-                        )} */}
+                        )}
 
                         {offer.isActive && (
                             (role === "ADMIN" || role === "SUPER_ADMIN") && offer.offerType !== "BOGO" && (

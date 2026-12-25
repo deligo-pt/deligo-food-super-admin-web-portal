@@ -13,6 +13,10 @@ export const isAdminCreatedVendorOffer = (offer: TOffer): boolean =>
 export const canAdminEditVendorOffer = (offer: TOffer): boolean =>
     isAdminCreatedVendorOffer(offer) && offer.offerType !== "BOGO";
 
+/** Platform-wide free delivery: the one global offer type the panel can edit */
+export const isPlatformFreeDelivery = (offer: TOffer): boolean =>
+    offer.isGlobal && offer.offerType === "FREE_DELIVERY";
+
 export const isFirstOrderOffer = (offer: TOffer): boolean =>
     offer.eligibility?.type === "FIRST_ORDER";
 

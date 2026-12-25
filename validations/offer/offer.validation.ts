@@ -6,6 +6,17 @@ const localizedTextSchema = z.object({
   pt: z.string().max(50, "Cannot exceed 50 characters").optional()
 });
 
+/** Chosen vendors, kept with their names for display; only the `_id`s are sent */
+const offerVendorsSchema = z.array(
+  z.object({
+    _id: z.string(),
+    name: z.string(),
+    userId: z.string().optional(),
+    city: z.string().optional(),
+    isBranch: z.boolean().optional(),
+  }),
+);
+
 export const offerValidation = z
   .object({
     title: localizedTextSchema,
@@ -50,6 +61,9 @@ export const offerValidation = z
     scopeType: z.enum(["ALL_PRODUCTS", "SPECIFIC_PRODUCTS"]).optional(),
     scopeProducts: z.array(z.string()).optional(),
     isActive: z.boolean().optional(),
+
+    // FREE_DELIVERY only; empty = all vendors
+    applicableVendors: offerVendorsSchema.optional(),
 
     isFirstOrder: z.boolean().optional(),
     firstOrderRequireVerifiedPhone: z.boolean().optional(),
@@ -266,6 +280,8 @@ export const vendorOfferValidation = z
     isAutoApply: z.boolean().optional(),
     userUsageLimit: z.string().optional(),
     isActive: z.boolean().default(true),
+    // Platform-wide FREE_DELIVERY only; empty = all vendors
+    applicableVendors: offerVendorsSchema.optional(),
 
     currentLang: z.enum(["en", "pt"]),
   })

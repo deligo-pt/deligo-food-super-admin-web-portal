@@ -8,6 +8,7 @@ import {
 } from "../../Vendors/VendorDetails/Products/OfferBadges";
 import { Toggle } from "../../Vendors/VendorDetails/Products/FirstOrderOfferCard";
 import { ProductSelector } from "../../Vendors/VendorDetails/Products/ProductSelector";
+import VendorMultiSelect from "../VendorMultiSelect/VendorMultiSelect";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -40,14 +41,16 @@ import { useTranslation } from "@/hooks/use-translation";
 import { getAllProductCategories } from "@/services/dashboard/category/product-category.service";
 import { updateOfferReq } from "@/services/dashboard/offer/offer.service";
 import { getAllProducts } from "@/services/dashboard/product/product.service";
+import { getOfferVendorsByIdReq } from "@/services/dashboard/vendor/vendor.service";
 import { useStore } from "@/store/store";
 import { TMeta } from "@/types";
 import { TProductCategoryResponse } from "@/types/category.type";
-import { TOffer } from "@/types/offer.type";
+import { TOffer, TOfferVendorOption } from "@/types/offer.type";
 import { TProduct } from "@/types/product.type";
 import { queryStringFormatter } from "@/utils/formatter";
 import { applyOfferServerError } from "@/utils/offer.error";
-import { isFirstOrderOffer, toId } from "@/utils/offer.util";
+import { isFirstOrderOffer, isPlatformFreeDelivery, toId } from "@/utils/offer.util";
+import { refusedVendorsMessage, sameVendors } from "@/utils/offerVendors";
 import { translateObject } from "@/utils/translation/translationObject";
 import {
     getProductSkuOptions,
@@ -174,14 +177,16 @@ function CheckboxField({
 type TInitial = {
     products: { data: TProduct[]; meta?: TMeta };
     categories: { data: TProductCategoryResponse[]; meta?: TMeta };
+    /** Platform-wide free delivery: the vendors it is limited to, with names */
+    vendors: TOfferVendorOption[];
 };
 
 interface IModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     offer: TOffer;
-    /** The vendor's Mongo _id (vendor._id) */
-    vendorMongoId: string;
+    /** The vendor's Mongo _id (vendor._id); left out for a platform-wide free delivery offer */
+    vendorMongoId?: string;
 }
 
 export default function EditVendorOfferModal({
@@ -196,6 +201,22 @@ export default function EditVendorOfferModal({
     useEffect(() => {
         if (!open) return;
         let cancelled = false;
+
+        // No products to choose here, but the vendors' names are needed.
+        if (isPlatformFreeDelivery(offer)) {
+            const ids = offer.applicableVendors ?? [];
+            const withVendors = (vendors: TOfferVendorOption[]) => {
+                if (cancelled) return;
+                setInitial({ products: { data: [] }, categories: { data: [] }, vendors });
+            };
+            (ids.length ? getOfferVendorsByIdReq(ids) : Promise.resolve([])).then(
+                withVendors,
+                () => withVendors(ids.map((id) => ({ _id: id, name: id }))),
+            );
+            return () => {
+                cancelled = true;
+            };
+        }
 
         (async () => {
             try {
@@ -226,6 +247,7 @@ export default function EditVendorOfferModal({
                         data: (c?.data as TProductCategoryResponse[]) ?? [],
                         meta: c?.meta,
                     },
+                    vendors: [],
                 });
             } catch (e) {
                 console.error(e);
@@ -234,6 +256,7 @@ export default function EditVendorOfferModal({
                 setInitial({
                     products: { data: [] },
                     categories: { data: [] },
+                    vendors: [],
                 });
             }
         })();
@@ -241,7 +264,7 @@ export default function EditVendorOfferModal({
         return () => {
             cancelled = true;
         };
-    }, [open, vendorMongoId]);
+    }, [open, vendorMongoId, offer]);
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -281,7 +304,7 @@ function EditOfferForm({
     onClose,
 }: {
     offer: TOffer;
-    vendorMongoId: string;
+    vendorMongoId?: string;
     initial: TInitial;
     onClose: () => void;
 }) {
@@ -362,6 +385,7 @@ function EditOfferForm({
 
     /* first-order settings live outside the zod form (they map to `eligibility`) */
     const firstOrder = isFirstOrderOffer(offer);
+    const isPlatformOffer = isPlatformFreeDelivery(offer);
     const origPhone = offer.eligibility?.requireVerifiedPhone ?? true;
     const origRestores = offer.eligibility?.maxRestores ?? 2;
     const [requirePhone, setRequirePhone] = useState<boolean>(origPhone);
@@ -412,6 +436,7 @@ function EditOfferForm({
             isAutoApply: offer.isAutoApply,
             userUsageLimit: offer.userUsageLimit ? String(offer.userUsageLimit) : "",
             isActive: offer.isActive,
+            applicableVendors: initial.vendors,
             currentLang: lang,
         },
     });
@@ -647,6 +672,14 @@ function EditOfferForm({
                 if (!data.isAutoApply && data.code) {
                     payload.code = data.code.toUpperCase();
                 }
+                // Only when changed: the server keeps the list if it is left out, and would refuse
+                // an unchanged one if a vendor on it has lost its approval. [] = all vendors.
+                if (isPlatformOffer) {
+                    const vendorIds = (data.applicableVendors ?? []).map((v) => v._id);
+                    if (!sameVendors(vendorIds, offer.applicableVendors ?? [])) {
+                        payload.applicableVendors = vendorIds;
+                    }
+                }
             } else if (!isBuyReward) {
                 payload.discountValue = data.discountValue;
                 payload.allowDiscountedProducts = !!data.allowDiscountedProducts;
@@ -716,6 +749,13 @@ function EditOfferForm({
                 return;
             }
 
+            const refused = refusedVendorsMessage(result, data.applicableVendors ?? [], t);
+            if (refused) {
+                setError("applicableVendors", { type: "server", message: refused });
+                toast.error(refused, { id: toastId });
+                return;
+            }
+
             applyOfferServerError(result, setError, toastId);
         } catch (error: any) {
             console.error(error);
@@ -745,7 +785,7 @@ function EditOfferForm({
                                 <span className="text-sm font-medium text-gray-800">
                                     {TYPE_LABEL[offer.offerType] ?? offer.offerType}
                                 </span>
-                                <AdminOfferBadge />
+                                {!isPlatformOffer && <AdminOfferBadge />}
                                 {firstOrder && <FirstOrderBadge scope={offer.eligibility?.scope} />}
                             </div>
                             <p className="text-xs text-muted-foreground">
@@ -791,6 +831,30 @@ function EditOfferForm({
                             </FormItem>
                         )}
                     />
+
+                    {/* Platform-wide free delivery: which vendors get it */}
+                    {isPlatformOffer && (
+                        <FormField
+                            control={control}
+                            name="applicableVendors"
+                            render={({ field, fieldState }) => (
+                                <FormItem>
+                                    <FormLabel>{t("vendors")}</FormLabel>
+                                    <VendorMultiSelect
+                                        inDialog
+                                        value={field.value ?? []}
+                                        onChange={(vendors) => {
+                                            clearErrors("applicableVendors");
+                                            field.onChange(vendors);
+                                        }}
+                                        invalid={fieldState.invalid}
+                                    />
+                                    <p className="text-xs text-gray-500">{t("offer_vendors_hint")}</p>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    )}
 
                     {/* PERCENT / FLAT */}
                     {isDiscount && (

@@ -4,8 +4,10 @@ import { USER_ROLE } from "@/consts/user.const";
 import { serverFetch } from "@/lib/fetchHelper";
 import { serverRequest } from "@/lib/serverFetch";
 import { TMeta } from "@/types";
+import { TOfferVendorOption } from "@/types/offer.type";
 import { TVendor } from "@/types/user.type";
 import { catchAsync } from "@/utils/catchAsync";
+import { toOfferVendorOption } from "@/utils/offerVendors";
 import { revalidatePath, revalidateTag } from "next/cache";
 
 export const getAllVendorsReq = async (
@@ -45,6 +47,63 @@ export const getAllVendorsReq = async (
   return {
     data: [],
   };
+};
+
+/**
+ * One page of approved vendors and branches for the offer forms' vendor list.
+ * Only the shown fields are returned: the full rows also hold bank details.
+ */
+export const searchApprovedVendorsReq = async (
+  searchTerm: string,
+  page: number,
+): Promise<{ success: boolean; data: TOfferVendorOption[]; hasMore: boolean }> => {
+  const result = await catchAsync<TVendor[]>(async () => {
+    return await serverRequest.get("/vendors", {
+      params: {
+        limit: 20,
+        page,
+        sortBy: "-createdAt",
+        status: "APPROVED",
+        isDeleted: false,
+        ...(searchTerm ? { searchTerm } : {}),
+      },
+    });
+  });
+
+  if (!result?.success || !Array.isArray(result.data)) {
+    return { success: false, data: [], hasMore: false };
+  }
+
+  return {
+    success: true,
+    data: result.data.map(toOfferVendorOption),
+    hasMore: page < Number(result.meta?.totalPage ?? 1),
+  };
+};
+
+/**
+ * Names for the vendor `_id`s an offer holds (the offer returns ids only).
+ * Keeps the order given; one that can't be read is shown by its id.
+ */
+export const getOfferVendorsByIdReq = async (ids: string[]): Promise<TOfferVendorOption[]> => {
+  const found = new Map<string, TOfferVendorOption>();
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
+
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      // Several ids go as a repeated `_id`; the server refuses a comma list.
+      const params = new URLSearchParams(chunk.map((id) => ["_id", id]));
+      params.set("limit", String(chunk.length));
+      const result = await catchAsync<TVendor[]>(async () => {
+        return await serverRequest.get("/vendors", { params });
+      });
+      if (!result?.success || !Array.isArray(result.data)) return;
+      result.data.forEach((v) => found.set(v._id as string, toOfferVendorOption(v)));
+    }),
+  );
+
+  return ids.map((id) => found.get(id) ?? { _id: id, name: id });
 };
 
 export const getSingleVendorReq = async (id: string) => {
