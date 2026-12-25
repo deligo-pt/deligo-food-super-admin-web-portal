@@ -34,6 +34,15 @@ export type TBuyAndReward = {
   };
 };
 
+/** A vendor or branch as the offer forms show it */
+export type TOfferVendorOption = {
+  _id: string;
+  name: string;
+  userId?: string;
+  city?: string;
+  isBranch?: boolean;
+};
+
 export type TOffer = {
   _id: string;
   title: TLocalized;
@@ -71,6 +80,8 @@ export type TOffer = {
   vendorId?: Partial<TVendor>;
   adminId?: Partial<TAdmin>;
   targetVendorId?: string;
+  /** Platform-wide FREE_DELIVERY only: vendor/branch `_id`s it is limited to; empty = all vendors. */
+  applicableVendors?: string[];
   minOrderAmount?: number;
 
   // Auto apply or manual code (optional)

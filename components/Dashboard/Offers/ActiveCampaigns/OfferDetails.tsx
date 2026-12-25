@@ -9,7 +9,7 @@ import {
   updateOfferReq,
 } from "@/services/dashboard/offer/offer.service";
 import { useStore } from "@/store/store";
-import { TOffer } from "@/types/offer.type";
+import { TOffer, TOfferVendorOption } from "@/types/offer.type";
 import { getCookie } from "@/utils/cookies";
 import { getKnownOfferError } from "@/utils/offer.error";
 import { toId } from "@/utils/offer.util";
@@ -47,6 +47,8 @@ import { toast } from "sonner";
 
 interface IProps {
   offer: TOffer;
+  /** Vendors a platform-wide free delivery offer is limited to; [] = all */
+  vendors: TOfferVendorOption[];
 }
 
 const roleLabel: Record<string, string> = {
@@ -108,7 +110,7 @@ function IdList({ title, ids }: { title: string; ids: string[] }) {
   );
 }
 
-export default function OfferDetails({ offer }: IProps) {
+export default function OfferDetails({ offer, vendors }: IProps) {
   const router = useRouter();
   const { t } = useTranslation();
   const { lang } = useStore();
@@ -219,6 +221,10 @@ export default function OfferDetails({ offer }: IProps) {
     .map((n) => n?.trim())
     .filter(Boolean)
     .join(" ");
+  // Global offers are for every store unless vendors were chosen
+  const chosenVendors = vendors.length
+    ? `${t("offer_vendors_chosen")}: ${vendors.length}`
+    : "";
   const specificProducts = (offer.scopeProducts ?? []) as unknown[];
   // scopeProducts can be plain ids (as in the API response) or populated documents
   const specificProductIds = specificProducts.map(toId).filter(Boolean);
@@ -401,7 +407,7 @@ export default function OfferDetails({ offer }: IProps) {
                       {offer.isGlobal ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-medium text-white">
                           <StoreIcon className="w-3.5 h-3.5" />
-                          {t("all_stores")}
+                          {chosenVendors || t("all_stores")}
                         </span>
                       ) : (
                         vendorName && (
@@ -723,7 +729,7 @@ export default function OfferDetails({ offer }: IProps) {
               label="Store"
               value={
                 offer.isGlobal
-                  ? t("platform_wide")
+                  ? chosenVendors || t("platform_wide")
                   : vendorName
                     ? `${vendorName}${offer.vendorId?.userId ? ` (${offer.vendorId.userId})` : ""}`
                     : "-"
@@ -789,6 +795,28 @@ export default function OfferDetails({ offer }: IProps) {
               value={formatDate(offer.updatedAt)}
             />
           </div>
+
+          {vendors.length > 0 && (
+            <div className="mt-4">
+              <p className="mb-2 text-xs text-slate-500 uppercase tracking-wider">
+                {t("vendors")}
+              </p>
+              <ul className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
+                {vendors.map((vendor) => (
+                  <li
+                    key={vendor._id}
+                    title={[vendor.userId, vendor.city].filter(Boolean).join(" · ")}
+                    className="max-w-full truncate rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700"
+                  >
+                    {vendor.name}
+                    {vendor.isBranch && (
+                      <span className="text-slate-500"> · {t("offer_vendor_branch")}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {isDiscountOffer &&
             offer.scopeType === "SPECIFIC_PRODUCTS" &&

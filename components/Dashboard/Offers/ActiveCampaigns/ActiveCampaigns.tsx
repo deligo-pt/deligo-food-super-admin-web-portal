@@ -2,6 +2,7 @@
 
 import CampaignTable from "@/components/Dashboard/Offers/ActiveCampaigns/ActiveCampaignTable";
 import OfferStatusUpdateModal from "@/components/Dashboard/Offers/ActiveCampaigns/OfferStatusUpdateModal";
+import EditVendorOfferModal from "@/components/Dashboard/Offers/VendorOffers/EditVendorOfferModal";
 import AllFilters from "@/components/Filtering/AllFilters";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import DeleteModal from "@/components/Modals/DeleteModal";
@@ -185,13 +186,14 @@ export default function ActiveCampaigns({
       )}
 
       {/* Edit Modal */}
-      {/* {selectedOffer && (
-        <EditOfferModal
+      {selectedOffer && (
+        <EditVendorOfferModal
+          key={selectedOffer._id}
           open={!!selectedOffer}
           onOpenChange={(open) => !open && setSelectedOffer(null)}
-          prevValues={selectedOffer}
+          offer={selectedOffer}
         />
-      )} */}
+      )}
 
       {/* Status Update Modal */}
       {statusInfo.offerId && (

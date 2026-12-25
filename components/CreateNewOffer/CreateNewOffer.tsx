@@ -34,6 +34,7 @@ import { TProductCategoryResponse } from "@/types/category.type";
 import { TOffer } from "@/types/offer.type";
 import { TProduct } from "@/types/product.type";
 import { queryStringFormatter } from "@/utils/formatter";
+import { refusedVendorsMessage } from "@/utils/offerVendors";
 import { translateObject } from "@/utils/translation/translationObject";
 import { offerValidation } from "@/validations/offer/offer.validation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,6 +49,7 @@ import FirstOrderOfferCard, {
   Toggle,
 } from "../Dashboard/Vendors/VendorDetails/Products/FirstOrderOfferCard";
 import { ProductSelector } from "../Dashboard/Vendors/VendorDetails/Products/ProductSelector";
+import VendorMultiSelect from "../Dashboard/Offers/VendorMultiSelect/VendorMultiSelect";
 import { Label } from "../ui/label";
 
 const PRIMARY = "#DC3173";
@@ -157,6 +159,7 @@ export default function CreateNewOffer({
       userUsageLimit: "",
       scopeType: "ALL_PRODUCTS",
       scopeProducts: [],
+      applicableVendors: [],
       isActive: true,
       isFirstOrder: false,
       firstOrderRequireVerifiedPhone: true,
@@ -176,8 +179,13 @@ export default function CreateNewOffer({
   const isFreeDelivery = watchOfferType === "FREE_DELIVERY";
 
   // Free delivery has no discount, product scope or first-order settings: clear them on switching to it.
+  // Chosen vendors belong to free delivery only: clear them on leaving it.
   useEffect(() => {
-    if (!isFreeDelivery) return;
+    if (!isFreeDelivery) {
+      form.setValue("applicableVendors", []);
+      form.clearErrors("applicableVendors");
+      return;
+    }
     form.setValue("isFirstOrder", false);
     form.setValue("discountValue", 0);
     form.setValue("maxDiscountAmount", 0);
@@ -245,6 +253,7 @@ export default function CreateNewOffer({
         firstOrderMaxRestores,
         scopeType,
         scopeProducts,
+        applicableVendors,
         ...restData
       } = data;
 
@@ -293,6 +302,10 @@ export default function CreateNewOffer({
         delete payload.scopeType;
         delete payload.scopeProducts;
         delete payload.eligibility;
+        // Left out = all vendors. The server refuses this field on every other type.
+        if (applicableVendors?.length) {
+          payload.applicableVendors = applicableVendors.map((v) => v._id);
+        }
       }
       console.log("payload", payload);
       const result = await createOfferReq(payload);
@@ -316,6 +329,13 @@ export default function CreateNewOffer({
           "A global first-order offer is already active. Deactivate it first, then try again.",
           { id: toastId },
         );
+        return;
+      }
+
+      const refused = refusedVendorsMessage(result, applicableVendors ?? [], t);
+      if (refused) {
+        form.setError("applicableVendors", { type: "server", message: refused });
+        toast.error(refused, { id: toastId });
         return;
       }
 
@@ -488,9 +508,32 @@ export default function CreateNewOffer({
                 />
 
                 {isFreeDelivery ? (
-                  <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
-                    {t("free_delivery_offer_hint")}
-                  </p>
+                  <>
+                    <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+                      {t("free_delivery_offer_hint")}
+                    </p>
+                    <FormField
+                      control={form.control}
+                      name="applicableVendors"
+                      render={({ field, fieldState }) => (
+                        <FormItem>
+                          <FormLabel className="font-medium text-sm text-gray-700">
+                            {t("vendors")}
+                          </FormLabel>
+                          <VendorMultiSelect
+                            value={field.value ?? []}
+                            onChange={(vendors) => {
+                              form.clearErrors("applicableVendors");
+                              field.onChange(vendors);
+                            }}
+                            invalid={fieldState.invalid}
+                          />
+                          <p className="text-xs text-gray-500">{t("offer_vendors_hint")}</p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
                 ) : (
                   <FirstOrderOfferCard scope="GLOBAL" />
                 )}
