@@ -285,6 +285,9 @@ export type TVendor = {
     geoAccuracy?: number;
   };
 
+  /** How far this store delivers, 0.5-50 km in 0.1 steps; null or absent = the global radius. */
+  customDeliveryRadiusKm?: number | null;
+
   // --------------------------------------------------------
   // Banking & Payments
   // --------------------------------------------------------

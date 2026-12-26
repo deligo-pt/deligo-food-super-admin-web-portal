@@ -12,7 +12,7 @@ import { useStore } from "@/store/store";
 import { TOffer, TOfferVendorOption } from "@/types/offer.type";
 import { getCookie } from "@/utils/cookies";
 import { getKnownOfferError } from "@/utils/offer.error";
-import { toId } from "@/utils/offer.util";
+import { platformSharePercent, toId } from "@/utils/offer.util";
 import { motion } from "framer-motion";
 import { jwtDecode } from "jwt-decode";
 import {
@@ -754,6 +754,13 @@ export default function OfferDetails({ offer, vendors }: IProps) {
                 icon={WalletIcon}
                 label={t("vendor_share")}
                 value={`${offer.vendorSharePercent}%`}
+              />
+            )}
+            {offer.offerType === "FREE_DELIVERY" && typeof offer.vendorSharePercent === "number" && (
+              <InfoTile
+                icon={WalletIcon}
+                label={t("platform_share")}
+                value={`${platformSharePercent(offer.vendorSharePercent)}%`}
               />
             )}
             {isDiscountOffer && (

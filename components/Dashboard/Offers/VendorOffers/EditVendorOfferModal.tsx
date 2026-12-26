@@ -9,6 +9,7 @@ import {
 import { Toggle } from "../../Vendors/VendorDetails/Products/FirstOrderOfferCard";
 import { ProductSelector } from "../../Vendors/VendorDetails/Products/ProductSelector";
 import VendorMultiSelect from "../VendorMultiSelect/VendorMultiSelect";
+import VendorShareField from "@/components/Dashboard/Offers/VendorShareField/VendorShareField";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -437,6 +438,8 @@ function EditOfferForm({
             userUsageLimit: offer.userUsageLimit ? String(offer.userUsageLimit) : "",
             isActive: offer.isActive,
             applicableVendors: initial.vendors,
+            // A vendor's own offer is always paid by the vendor in full.
+            vendorSharePercent: isPlatformOffer ? offer.vendorSharePercent : 100,
             currentLang: lang,
         },
     });
@@ -461,6 +464,7 @@ function EditOfferForm({
         rewardOptions,
         discountValue,
         validFrom,
+        vendorShare,
     ] = useWatch({
         control,
         name: [
@@ -474,6 +478,7 @@ function EditOfferForm({
             "buyAndReward.reward.options",
             "discountValue",
             "validFrom",
+            "vendorSharePercent",
         ],
     });
 
@@ -655,7 +660,7 @@ function EditOfferForm({
             }
 
             // Not sent: offerType (fixed), isActive (use the Activate/Deactivate button),
-            // vendorSharePercent / adminId / vendorId / isGlobal (backend owned)
+            // adminId / vendorId / isGlobal (backend owned)
             const payload: Record<string, any> = {
                 title,
                 ...(description ? { description } : {}),
@@ -679,6 +684,7 @@ function EditOfferForm({
                     if (!sameVendors(vendorIds, offer.applicableVendors ?? [])) {
                         payload.applicableVendors = vendorIds;
                     }
+                    payload.vendorSharePercent = data.vendorSharePercent ?? 0;
                 }
             } else if (!isBuyReward) {
                 payload.discountValue = data.discountValue;
@@ -854,6 +860,13 @@ function EditOfferForm({
                                 </FormItem>
                             )}
                         />
+                    )}
+
+                    {isPlatformOffer && <VendorShareField />}
+                    {isFreeDelivery && !isPlatformOffer && (
+                        <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+                            {t("free_delivery_vendor_pays_hint")}
+                        </p>
                     )}
 
                     {/* PERCENT / FLAT */}
@@ -1209,7 +1222,7 @@ function EditOfferForm({
                         name="minOrderAmount"
                         min={0}
                         label={t("minimum_order_amount")}
-                        required={offerType === "FLAT"}
+                        required={offerType === "FLAT" || (isFreeDelivery && (vendorShare ?? 0) > 0)}
                         hint={
                             offerType === "FLAT" && (discountValue ?? 0) > 0
                                 ? `For a flat offer this must be at least €${2 * (discountValue ?? 0)} (2x the discount).`

@@ -50,6 +50,7 @@ import FirstOrderOfferCard, {
 } from "../Dashboard/Vendors/VendorDetails/Products/FirstOrderOfferCard";
 import { ProductSelector } from "../Dashboard/Vendors/VendorDetails/Products/ProductSelector";
 import VendorMultiSelect from "../Dashboard/Offers/VendorMultiSelect/VendorMultiSelect";
+import VendorShareField from "../Dashboard/Offers/VendorShareField/VendorShareField";
 import { Label } from "../ui/label";
 
 const PRIMARY = "#DC3173";
@@ -160,6 +161,7 @@ export default function CreateNewOffer({
       scopeType: "ALL_PRODUCTS",
       scopeProducts: [],
       applicableVendors: [],
+      vendorSharePercent: undefined,
       isActive: true,
       isFirstOrder: false,
       firstOrderRequireVerifiedPhone: true,
@@ -170,20 +172,21 @@ export default function CreateNewOffer({
   });
   const { formState: { isSubmitting } } = form;
 
-  const [watchOfferType, isAutoApply, watchScopeType, watchScopeProducts] =
+  const [watchOfferType, isAutoApply, watchScopeType, watchScopeProducts, vendorShare] =
     useWatch({
       control: form.control,
-      name: ["offerType", "isAutoApply", "scopeType", "scopeProducts"],
+      name: ["offerType", "isAutoApply", "scopeType", "scopeProducts", "vendorSharePercent"],
     });
 
   const isFreeDelivery = watchOfferType === "FREE_DELIVERY";
 
   // Free delivery has no discount, product scope or first-order settings: clear them on switching to it.
-  // Chosen vendors belong to free delivery only: clear them on leaving it.
+  // Chosen vendors and the vendor share belong to free delivery only: clear them on leaving it.
   useEffect(() => {
     if (!isFreeDelivery) {
       form.setValue("applicableVendors", []);
-      form.clearErrors("applicableVendors");
+      form.setValue("vendorSharePercent", undefined);
+      form.clearErrors(["applicableVendors", "vendorSharePercent", "minOrderAmount"]);
       return;
     }
     form.setValue("isFirstOrder", false);
@@ -254,6 +257,7 @@ export default function CreateNewOffer({
         scopeType,
         scopeProducts,
         applicableVendors,
+        vendorSharePercent,
         ...restData
       } = data;
 
@@ -306,6 +310,7 @@ export default function CreateNewOffer({
         if (applicableVendors?.length) {
           payload.applicableVendors = applicableVendors.map((v) => v._id);
         }
+        payload.vendorSharePercent = vendorSharePercent ?? 0;
       }
       console.log("payload", payload);
       const result = await createOfferReq(payload);
@@ -533,6 +538,7 @@ export default function CreateNewOffer({
                         </FormItem>
                       )}
                     />
+                    <VendorShareField />
                   </>
                 ) : (
                   <FirstOrderOfferCard scope="GLOBAL" />
@@ -692,6 +698,9 @@ export default function CreateNewOffer({
                         <div className="space-y-2">
                           <FormLabel className="font-medium text-sm text-gray-700">
                             {t("minimum_order_amount")} (€)
+                            {isFreeDelivery && (vendorShare ?? 0) > 0 && (
+                              <span className="text-red-600"> *</span>
+                            )}
                           </FormLabel>
                           <Input
                             type="number"

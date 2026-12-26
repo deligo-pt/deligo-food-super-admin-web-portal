@@ -92,6 +92,7 @@ export type TOffer = {
 
   createdByRole?: string;
   fundedBy?: string;
+  /** Part of the discount the vendor pays, 0-100; the platform pays the rest. Always 100 on a vendor's own offer. */
   vendorSharePercent?: number;
   isDeleted?: boolean;
   scopeCategories?: string[];

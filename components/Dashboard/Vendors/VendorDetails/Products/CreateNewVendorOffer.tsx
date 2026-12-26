@@ -188,6 +188,8 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
             validFrom: initialDates.validFrom,
             expiresAt: initialDates.expiresAt,
             minOrderAmount: undefined,
+            // The vendor always pays its own free delivery in full, so a minimum order is required.
+            vendorSharePercent: 100,
             code: "",
             isAutoApply: true,
             userUsageLimit: "",
@@ -1293,7 +1295,7 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
 
                                 {watchOfferType === "FREE_DELIVERY" ? (
                                     <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
-                                        {t("free_delivery_offer_hint")}
+                                        {t("free_delivery_offer_hint")} {t("free_delivery_vendor_pays_hint")}
                                     </p>
                                 ) : (
                                     <FirstOrderOfferCard scope="VENDOR" />
@@ -1384,6 +1386,9 @@ export default function CreateNewVendorOffer({ itemsResult, vendorMongoId, vendo
                                         <FormItem>
                                             <FormLabel>
                                                 {t("minimum_order_amount")}
+                                                {watchOfferType === "FREE_DELIVERY" && (
+                                                    <span className="text-red-600"> *</span>
+                                                )}
                                             </FormLabel>
                                             <FormControl>
                                                 <Input

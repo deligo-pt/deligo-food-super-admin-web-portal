@@ -229,6 +229,13 @@ export const addVendorValidation = (isSubVendor = false) => z
       .string()
       .min(15, "IBAN must be at least 15 characters")
       .max(34, "IBAN must be at most 34 characters"),
+
+    // Edit form only; empty = the global radius. Rounded to 0.1 km before sending.
+    customDeliveryRadiusKm: z
+      .number("vendor_err_delivery_radius")
+      .min(0.5, "vendor_err_delivery_radius")
+      .max(50, "vendor_err_delivery_radius")
+      .nullish(),
   })
   .superRefine((data, ctx) => {
     if (data.businessType === "restaurant") {
