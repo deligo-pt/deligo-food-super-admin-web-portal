@@ -17,6 +17,10 @@ export const canAdminEditVendorOffer = (offer: TOffer): boolean =>
 export const isPlatformFreeDelivery = (offer: TOffer): boolean =>
     offer.isGlobal && offer.offerType === "FREE_DELIVERY";
 
+/** The platform's part of a shared delivery cost: whatever the vendor doesn't pay */
+export const platformSharePercent = (vendorShare: number): number =>
+    Number((100 - vendorShare).toFixed(2));
+
 export const isFirstOrderOffer = (offer: TOffer): boolean =>
     offer.eligibility?.type === "FIRST_ORDER";
 

@@ -75,6 +75,10 @@ import z from "zod";
 
 const DELIGO = "#DC3173";
 
+/** The server accepts steps of 0.1 km only; null = the global radius. */
+const toRadiusKm = (value?: number | null): number | null =>
+  value == null ? null : Number(value.toFixed(1));
+
 interface IProps {
   businessCategories: TBusinessCategoryResponse[];
   vendor: TVendor;
@@ -193,6 +197,7 @@ export default function UpdateVendor({
       longitude: 0,
       accountHolderName: "",
       iban: "",
+      customDeliveryRadiusKm: null,
     },
     mode: "onChange",
   });
@@ -245,6 +250,7 @@ export default function UpdateVendor({
       longitude: vendor?.businessLocation?.longitude ?? 0,
       accountHolderName: vendor?.bankDetails?.accountHolderName || "",
       iban: vendor?.bankDetails?.iban || "",
+      customDeliveryRadiusKm: vendor?.customDeliveryRadiusKm ?? null,
     });
   }, [vendor, form, cuisines, lang]);
 
@@ -493,6 +499,12 @@ export default function UpdateVendor({
       }
     }
 
+    // Against the last saved value: the page can stay open after a save.
+    const radiusKm = toRadiusKm(data.customDeliveryRadiusKm);
+    if (hasChanged(radiusKm, vendorState?.customDeliveryRadiusKm ?? null)) {
+      vendorData.customDeliveryRadiusKm = radiusKm;
+    }
+
     const originalAccountHolder =
       vendor?.bankDetails?.accountHolderName || "";
     const originalIban = vendor?.bankDetails?.iban || "";
@@ -532,6 +544,7 @@ export default function UpdateVendor({
     const isValid = await form.trigger();
     if (!isValid) {
       toast.error("Please fix validation errors before saving.");
+      if (form.getFieldState("customDeliveryRadiusKm").invalid) form.setFocus("customDeliveryRadiusKm");
       return;
     }
 
@@ -1389,6 +1402,46 @@ export default function UpdateVendor({
                       }
                       setLocationCoordinates={setLocationCoordinates}
                       t={t}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="customDeliveryRadiusKm"
+                      render={({ field }) => (
+                        <FormItem className="mt-4">
+                          <FormLabel>{t("delivery_radius_km")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              inputMode="decimal"
+                              min={0.5}
+                              max={50}
+                              step={0.1}
+                              placeholder={t("global_radius")}
+                              name={field.name}
+                              ref={field.ref}
+                              value={Number.isNaN(field.value) ? "" : (field.value ?? "")}
+                              onChange={(e) =>
+                                // Text that isn't a number must not count as "empty", which resets the radius.
+                                field.onChange(
+                                  e.target.validity.badInput
+                                    ? NaN
+                                    : e.target.value === ""
+                                      ? null
+                                      : Number(e.target.value)
+                                )
+                              }
+                              onBlur={(e) => {
+                                // A lone "-" fires no change event, so it is caught here.
+                                const rounded = e.target.validity.badInput ? NaN : toRadiusKm(field.value);
+                                if (!Object.is(rounded, field.value ?? null)) field.onChange(rounded);
+                                field.onBlur();
+                              }}
+                            />
+                          </FormControl>
+                          <FormDescription>{t("delivery_radius_hint")}</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
                   </Card>
                 </div>

@@ -9,6 +9,7 @@ const FORM_FIELDS = new Set([
     "discountValue",
     "maxDiscountAmount",
     "minOrderAmount",
+    "vendorSharePercent",
     "code",
     "scopeProducts",
     "validFrom",

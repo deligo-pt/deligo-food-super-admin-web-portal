@@ -17,6 +17,22 @@ const offerVendorsSchema = z.array(
   }),
 );
 
+const vendorShareSchema = z
+  .number("offer_err_vendor_share_range")
+  .min(0, "offer_err_vendor_share_range")
+  .max(100, "offer_err_vendor_share_range")
+  .optional();
+
+/** The server refuses a free delivery the vendor pays for (fully or partly) without a minimum order. */
+const lacksFreeDeliveryMinOrder = (data: {
+  offerType: string;
+  vendorSharePercent?: number;
+  minOrderAmount?: number;
+}) =>
+  data.offerType === "FREE_DELIVERY" &&
+  (data.vendorSharePercent ?? 0) > 0 &&
+  !((data.minOrderAmount ?? 0) > 0);
+
 export const offerValidation = z
   .object({
     title: localizedTextSchema,
@@ -64,6 +80,8 @@ export const offerValidation = z
 
     // FREE_DELIVERY only; empty = all vendors
     applicableVendors: offerVendorsSchema.optional(),
+    // FREE_DELIVERY only; empty = the platform pays everything
+    vendorSharePercent: vendorShareSchema,
 
     isFirstOrder: z.boolean().optional(),
     firstOrderRequireVerifiedPhone: z.boolean().optional(),
@@ -97,6 +115,10 @@ export const offerValidation = z
       path: ["userUsageLimit"],
     },
   )
+  .refine((data) => !lacksFreeDeliveryMinOrder(data), {
+    message: "offer_err_free_delivery_min_order",
+    path: ["minOrderAmount"],
+  })
   .refine(
     (data) =>
       data.offerType === "FREE_DELIVERY" ||
@@ -282,6 +304,8 @@ export const vendorOfferValidation = z
     isActive: z.boolean().default(true),
     // Platform-wide FREE_DELIVERY only; empty = all vendors
     applicableVendors: offerVendorsSchema.optional(),
+    // FREE_DELIVERY only; 100 on a vendor's own offer (fixed by the server, not sent)
+    vendorSharePercent: vendorShareSchema,
 
     currentLang: z.enum(["en", "pt"]),
   })
@@ -354,6 +378,9 @@ export const vendorOfferValidation = z
     if (data.offerType === "FREE_DELIVERY") {
       if (!data.userUsageLimit?.trim()) {
         add("offer_err_usage_limit_required", ["userUsageLimit"]);
+      }
+      if (lacksFreeDeliveryMinOrder(data)) {
+        add("offer_err_free_delivery_min_order", ["minOrderAmount"]);
       }
       if (!data.isAutoApply && !data.code?.trim()) {
         add("offer_err_promo_code", ["code"]);
