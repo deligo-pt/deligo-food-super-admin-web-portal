@@ -18,26 +18,35 @@ interface AdminProps {
 }
 
 export function useAdminChatSocket({ token, onMessage, onError }: AdminProps) {
-  const socketRef = useRef<Socket | null>(null);
+  // The listeners below live as long as the screen; these keep them calling the
+  // latest handlers.
+  const onMessageRef = useRef(onMessage);
+  const onErrorRef = useRef(onError);
+
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+    onErrorRef.current = onError;
+  });
 
   useEffect(() => {
     const socket = getAdminSocket(token);
-    socketRef.current = socket;
+    const handleMessage = (msg: TAdminSupportMessage) =>
+      onMessageRef.current(msg);
+    const handleError = (e: { message: string }) =>
+      onErrorRef.current?.(e.message);
 
     socket.emit("join-conversation", "admin-notifications-room");
 
-    socket.on("incoming-notification", onMessage);
-    socket.on("chat-error", (e) => onError && onError(e.message));
+    socket.on("incoming-notification", handleMessage);
+    socket.on("chat-error", handleError);
 
+    // This socket is shared with the top bar, so only our own listeners go.
+    return () => {
+      socket.off("incoming-notification", handleMessage);
+      socket.off("chat-error", handleError);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const turnOffEvents = () => {
-    socketRef.current?.off("chat-error");
-    socketRef.current?.off("incoming-notification");
-  };
-
-  return { turnOffEvents };
 }
 
 interface Props {

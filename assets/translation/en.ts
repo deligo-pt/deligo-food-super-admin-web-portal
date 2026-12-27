@@ -2766,6 +2766,7 @@ export const en = {
   write_a_reply: "Write a reply...",
   send: "Send",
   no_tickets_found: "No tickets found",
+  support_tickets_load_failed: "The support tickets could not be loaded. Please try again.",
   try_adjusting_your_search_or_filters: "Try adjusting your search or filters",
   close_conversation: "Close Conversation",
   this_conversation_has_been_closed: "This conversation has been closed",

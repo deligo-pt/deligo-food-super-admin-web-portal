@@ -10,14 +10,16 @@ export const getAllTicketsReq = async (
 ) => {
   const limit = Number(queries?.limit || 10);
   const page = Number(queries.page || 1);
-  //   const searchTerm = queries.searchTerm || "";
-  //   const sortBy = queries.sortBy || "-createdAt";
+  const searchTerm = queries.searchTerm || "";
+  // Only sent when chosen, so the default order stays the server's own.
+  const sortBy = queries.sortBy || "";
   const status = queries.status || "";
 
   const params = {
     limit,
     page,
-    // sortBy,
+    ...(searchTerm ? { searchTerm } : {}),
+    ...(sortBy ? { sortBy } : {}),
     ...(status ? { status } : {}),
   };
 
@@ -36,6 +38,7 @@ export const getAllTicketsReq = async (
   return {
     data: [],
     meta: {} as TMeta,
+    failed: true,
   };
 };
 

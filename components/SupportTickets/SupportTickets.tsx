@@ -5,18 +5,19 @@ import AllFilters from "@/components/Filtering/AllFilters";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import SingleTicketCard from "@/components/SupportTickets/SingleTicketCard";
 import SupportChatSheet from "@/components/SupportTickets/SupportChatSheet";
+import { Button } from "@/components/ui/button";
 import TitleHeader from "@/components/TitleHeader/TitleHeader";
 import { useAdminChatSocket } from "@/hooks/use-chat-socket";
 import { useTranslation } from "@/hooks/use-translation";
-import { TMeta, TResponse } from "@/types";
-import { TAdminSupportMessage, TConversationStatus } from "@/types/chat.type";
+import { TMeta } from "@/types";
+import { TConversationStatus } from "@/types/chat.type";
 import { TSupportTicket, TTicketStatus } from "@/types/support.type";
 import { getCookie } from "@/utils/cookies";
-import { fetchData } from "@/utils/requests";
 import { getSortOptions, SortOptionKey } from "@/utils/sortOptions";
 import { AnimatePresence } from "framer-motion";
-import { MessageSquareIcon } from "lucide-react";
-import { useState } from "react";
+import { MessageSquareIcon, RotateCw, TriangleAlertIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 const STATUS: Record<TConversationStatus, string> = {
   OPEN: "bg-yellow-100 text-yellow-800",
@@ -25,12 +26,21 @@ const STATUS: Record<TConversationStatus, string> = {
 };
 
 interface IProps {
-  ticketData: { data: TSupportTicket[]; meta?: TMeta };
+  ticketData: { data: TSupportTicket[]; meta?: TMeta; failed?: boolean };
+  /** Set when the address asked for a page or size that does not exist. */
+  correctedAddress?: string;
 }
 const sortFields = ["newest", "oldest"] as SortOptionKey[];
 
-export default function SupportTickets({ ticketData }: IProps) {
+export default function SupportTickets({
+  ticketData,
+  correctedAddress,
+}: IProps) {
   const { t } = useTranslation();
+  const router = useRouter();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
+  const [isRetrying, startRetry] = useTransition();
   const sortOptions = getSortOptions(t, sortFields);
 
   const [ticket, setTicket] = useState<TSupportTicket | null>(null);
@@ -38,16 +48,28 @@ export default function SupportTickets({ ticketData }: IProps) {
     ticketData?.data || [],
   );
 
+  // Another page, page size, search or a refresh brings new `ticketData` to this
+  // same mounted screen, so the list has to follow it.
+  const [shownData, setShownData] = useState(ticketData);
+  if (shownData !== ticketData) {
+    setShownData(ticketData);
+    setTickets(ticketData?.data || []);
+  }
+
+  // Next keeps `useSearchParams` (the pagination) in step with replaceState,
+  // without asking the server again.
+  useEffect(() => {
+    if (correctedAddress) {
+      window.history.replaceState(null, "", correctedAddress);
+    }
+  }, [correctedAddress, ticketData]);
+
   const accessToken = getCookie("accessToken");
 
   const updateTicketStatus = (ticketId: string, status: TTicketStatus) => {
-    setTickets((prev) => {
-      const currentTicketIndex = prev.findIndex((c) => c.ticketId === ticketId);
-      if (currentTicketIndex !== -1) {
-        prev[currentTicketIndex].status = status;
-      }
-      return [...prev];
-    });
+    setTickets((prev) =>
+      prev.map((c) => (c.ticketId === ticketId ? { ...c, status } : c)),
+    );
 
     if (ticket?.ticketId) {
       setTicket((prev) => {
@@ -59,65 +81,30 @@ export default function SupportTickets({ ticketData }: IProps) {
     }
   };
 
-  const getTicket = async (ticketId: string) => {
-    try {
-      const result = (await fetchData(`/support/tickets`, {
-        params: {
-          ticketId,
-        },
-      })) as TResponse<TSupportTicket[]>;
+  // A new message can move a ticket to another page, so the current page is
+  // asked for again. The admin layout mounts this screen twice (phone and
+  // desktop); only the visible one asks, once per burst of messages.
+  const handleIncomingMessage = () => {
+    if (!rootRef.current?.offsetParent) return;
 
-      if (result.success) {
-        return {
-          success: true,
-          data: result.data?.[0] || {},
-        };
-      }
-
-      return {
-        success: false,
-        data: null,
-      };
-    } catch (error) {
-      return {
-        success: false,
-        data: null,
-      };
-    }
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = setTimeout(() => router.refresh(), 500);
   };
 
-  const getNewTicket = async (message: TAdminSupportMessage) => {
-    let newTicket = {} as TSupportTicket;
-
-    const result = await getTicket(message?.ticketId);
-    if (result.success) {
-      newTicket = result.data as TSupportTicket;
-    }
-
-    setTickets((prev) => {
-      const existedTicketIndex = prev?.findIndex(
-        (c) => c.ticketId === message?.ticketId,
-      );
-
-      if (existedTicketIndex === -1) {
-        prev.shift();
-        return [newTicket, ...prev];
-      }
-
-      prev[existedTicketIndex] = newTicket;
-
-      return prev;
-    });
-  };
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    };
+  }, []);
 
   useAdminChatSocket({
     token: accessToken as string,
-    onMessage: (msg) => getNewTicket(msg as TAdminSupportMessage),
+    onMessage: handleIncomingMessage,
     onError: (msg) => console.log(msg),
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div ref={rootRef} className="min-h-screen bg-gray-50">
       {/* Header */}
       <TitleHeader
         title={t("support_tickets")}
@@ -136,7 +123,32 @@ export default function SupportTickets({ ticketData }: IProps) {
             onClick={(ticket) => setTicket(ticket)}
           />
         ))}
-        {ticketData?.meta?.total === 0 && (
+        {ticketData?.failed && (
+          <div role="alert" className="col-span-full py-12 text-center">
+            <div className="inline-flex p-4 bg-white rounded-full text-[#DC3173] mb-3 shadow-sm">
+              <TriangleAlertIcon size={32} />
+            </div>
+            <h3 className="text-lg font-medium text-gray-900">
+              {t("something_went_wrong")}
+            </h3>
+            <p className="text-gray-500 mb-4">
+              {t("support_tickets_load_failed")}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isRetrying}
+              onClick={() => startRetry(() => router.refresh())}
+              className="gap-2 border-[#DC3173] text-[#DC3173] hover:bg-[#DC3173]/5 hover:text-[#DC3173]"
+            >
+              <RotateCw
+                className={`h-4 w-4 ${isRetrying ? "animate-spin" : ""}`}
+              />
+              {t("retry")}
+            </Button>
+          </div>
+        )}
+        {!ticketData?.failed && tickets.length === 0 && (
           <div className="col-span-full py-12 text-center">
             <div className="inline-flex p-4 bg-white rounded-full text-gray-300 mb-3 shadow-sm">
               <MessageSquareIcon size={32} />

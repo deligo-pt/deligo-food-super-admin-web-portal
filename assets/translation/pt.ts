@@ -2785,6 +2785,7 @@ export const pt = {
   write_a_reply: "Escrever uma resposta...",
   send: "Enviar",
   no_tickets_found: "Nenhum tíquete encontrado",
+  support_tickets_load_failed: "Não foi possível carregar os tíquetes de suporte. Tente novamente.",
   try_adjusting_your_search_or_filters: "Tente ajustar sua busca ou filtros",
   close_conversation: "Fechar Conversa",
   this_conversation_has_been_closed: "Esta conversa foi fechada",

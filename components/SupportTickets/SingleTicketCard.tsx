@@ -22,8 +22,9 @@ export default function SingleTicketCard({
   const accessToken = getCookie("accessToken");
   const decoded = accessToken && (jwtDecode(accessToken) as { userId: string });
   const unreadCount =
-    (decoded && ticket.unreadCount[decoded.userId]) ||
-    ticket.unreadCount["ADMIN_GENERAL"];
+    (decoded && ticket.unreadCount?.[decoded.userId]) ||
+    ticket.unreadCount?.["ADMIN_GENERAL"] ||
+    0;
 
   return (
     <motion.div
@@ -92,7 +93,7 @@ export default function SingleTicketCard({
       <div className="border-t border-gray-100 pt-3 flex items-center justify-between text-xs text-gray-400">
         <span className="flex items-center gap-1">
           <ClockIcon size={12} />
-          {formatDistanceToNow(ticket.lastMessageTime as string, {
+          {formatDistanceToNow(ticket.lastMessageTime || ticket.createdAt, {
             addSuffix: true,
           })}
         </span>
