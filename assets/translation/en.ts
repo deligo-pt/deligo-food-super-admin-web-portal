@@ -747,7 +747,7 @@ export const en = {
   business_location_information: "Business Location Information",
   delivery_radius_km: "Delivery radius (km)",
   global_radius: "Global radius",
-  delivery_radius_hint: "How far this store delivers, from 0.5 to 50 km. Leave it empty to use the global radius.",
+  delivery_radius_hint: "How far this store delivers. “Global radius” uses the general setting.",
   vendor_err_delivery_radius: "Delivery radius must be between 0.5 and 50 km",
   search_business_address: "Search your business address...",
   documents_nd_verification: "Documents & Verification",

@@ -752,7 +752,7 @@ export const pt = {
   business_location_information: "Informações de localização do negócio",
   delivery_radius_km: "Raio de entrega (km)",
   global_radius: "Raio global",
-  delivery_radius_hint: "Até que distância esta loja entrega, de 0,5 a 50 km. Deixe vazio para usar o raio global.",
+  delivery_radius_hint: "Até que distância esta loja entrega. “Raio global” usa a definição geral.",
   vendor_err_delivery_radius: "O raio de entrega deve estar entre 0,5 e 50 km",
   search_business_address: "Pesquisar o endereço do seu negócio...",
   documents_nd_verification: "Documentos e verificação",
