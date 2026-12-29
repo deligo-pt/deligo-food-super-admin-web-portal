@@ -75,9 +75,8 @@ import z from "zod";
 
 const DELIGO = "#DC3173";
 
-/** The server accepts steps of 0.1 km only; null = the global radius. */
-const toRadiusKm = (value?: number | null): number | null =>
-  value == null ? null : Number(value.toFixed(1));
+/** The delivery distances an admin can choose; null = the global radius. */
+const RADIUS_OPTIONS_KM = [5, 10, 15];
 
 interface IProps {
   businessCategories: TBusinessCategoryResponse[];
@@ -500,7 +499,7 @@ export default function UpdateVendor({
     }
 
     // Against the last saved value: the page can stay open after a save.
-    const radiusKm = toRadiusKm(data.customDeliveryRadiusKm);
+    const radiusKm = data.customDeliveryRadiusKm ?? null;
     if (hasChanged(radiusKm, vendorState?.customDeliveryRadiusKm ?? null)) {
       vendorData.customDeliveryRadiusKm = radiusKm;
     }
@@ -1409,35 +1408,31 @@ export default function UpdateVendor({
                       render={({ field }) => (
                         <FormItem className="mt-4">
                           <FormLabel>{t("delivery_radius_km")}</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              inputMode="decimal"
-                              min={0.5}
-                              max={50}
-                              step={0.1}
-                              placeholder={t("global_radius")}
-                              name={field.name}
-                              ref={field.ref}
-                              value={Number.isNaN(field.value) ? "" : (field.value ?? "")}
-                              onChange={(e) =>
-                                // Text that isn't a number must not count as "empty", which resets the radius.
-                                field.onChange(
-                                  e.target.validity.badInput
-                                    ? NaN
-                                    : e.target.value === ""
-                                      ? null
-                                      : Number(e.target.value)
-                                )
-                              }
-                              onBlur={(e) => {
-                                // A lone "-" fires no change event, so it is caught here.
-                                const rounded = e.target.validity.badInput ? NaN : toRadiusKm(field.value);
-                                if (!Object.is(rounded, field.value ?? null)) field.onChange(rounded);
-                                field.onBlur();
-                              }}
-                            />
-                          </FormControl>
+                          <Select
+                            name={field.name}
+                            value={field.value == null ? "global" : String(field.value)}
+                            onValueChange={(value) => {
+                              // The Select sends "" by itself when its options redraw (a language change).
+                              if (value) field.onChange(value === "global" ? null : Number(value));
+                            }}
+                          >
+                            <FormControl>
+                              <SelectTrigger ref={field.ref} onBlur={field.onBlur} className="w-full">
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="global">{t("global_radius")}</SelectItem>
+                              {/* A radius saved before these options stays until another is chosen. */}
+                              {[...new Set([...RADIUS_OPTIONS_KM, vendor?.customDeliveryRadiusKm ?? 5])]
+                                .sort((a, b) => a - b)
+                                .map((km) => (
+                                  <SelectItem key={km} value={String(km)}>
+                                    {km} km
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
                           <FormDescription>{t("delivery_radius_hint")}</FormDescription>
                           <FormMessage />
                         </FormItem>

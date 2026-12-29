@@ -158,7 +158,7 @@ export default function PaginationComponent({
       </div>
       <div className="flex flex-1 justify-center lg:justify-end">
         <Select
-          defaultValue={paginationItemsToDisplay.toLocaleString()}
+          value={String(paginationItemsToDisplay)}
           aria-label="Results per page"
           onValueChange={handleChangeItemsPerPage}
           disabled={isPending}
