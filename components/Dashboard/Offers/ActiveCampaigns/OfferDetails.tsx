@@ -13,6 +13,7 @@ import { TOffer, TOfferVendorOption } from "@/types/offer.type";
 import { getCookie } from "@/utils/cookies";
 import { getKnownOfferError } from "@/utils/offer.error";
 import { platformSharePercent, toId } from "@/utils/offer.util";
+import { shortVendorNames } from "@/utils/offerVendors";
 import { motion } from "framer-motion";
 import { jwtDecode } from "jwt-decode";
 import {
@@ -47,7 +48,7 @@ import { toast } from "sonner";
 
 interface IProps {
   offer: TOffer;
-  /** Vendors a platform-wide free delivery offer is limited to; [] = all */
+  /** Vendors a free delivery offer is for; [] = all (or another offer type) */
   vendors: TOfferVendorOption[];
 }
 
@@ -217,14 +218,19 @@ export default function OfferDetails({ offer, vendors }: IProps) {
   const eligibilityScope = offer.eligibility?.scope;
   const isDiscountOffer =
     offer.offerType === "PERCENT" || offer.offerType === "FLAT";
-  const vendorName = [offer.vendorId?.name?.firstName, offer.vendorId?.name?.lastName]
+  const ownerName = [offer.vendorId?.name?.firstName, offer.vendorId?.name?.lastName]
     .map((n) => n?.trim())
     .filter(Boolean)
     .join(" ");
   // Global offers are for every store unless vendors were chosen
   const chosenVendors = vendors.length
-    ? `${t("offer_vendors_chosen")}: ${vendors.length}`
+    ? shortVendorNames(vendors.map((v) => v.name))
     : "";
+  // The store's name when it was read (free delivery offers), otherwise the owner's
+  const vendorName =
+    !offer.isGlobal && vendors.length && vendors[0].name !== vendors[0]._id
+      ? vendors[0].name
+      : ownerName;
   const specificProducts = (offer.scopeProducts ?? []) as unknown[];
   // scopeProducts can be plain ids (as in the API response) or populated documents
   const specificProductIds = specificProducts.map(toId).filter(Boolean);
@@ -723,6 +729,27 @@ export default function OfferDetails({ offer, vendors }: IProps) {
             <LayersIcon className="w-5 h-5 text-[#DC3173]" />
             {t("offer_rules")}
           </h3>
+          {vendors.length > 1 && (
+            <div className="mb-4">
+              <p className="mb-2 text-xs text-slate-500 uppercase tracking-wider">
+                {t("vendors")}
+              </p>
+              <ul className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
+                {vendors.map((vendor) => (
+                  <li
+                    key={vendor._id}
+                    title={[vendor.userId, vendor.city].filter(Boolean).join(" · ")}
+                    className="max-w-full truncate rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700"
+                  >
+                    {vendor.name}
+                    {vendor.isBranch && (
+                      <span className="text-slate-500"> · {t("offer_vendor_branch")}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <InfoTile
               icon={StoreIcon}
@@ -802,28 +829,6 @@ export default function OfferDetails({ offer, vendors }: IProps) {
               value={formatDate(offer.updatedAt)}
             />
           </div>
-
-          {vendors.length > 0 && (
-            <div className="mt-4">
-              <p className="mb-2 text-xs text-slate-500 uppercase tracking-wider">
-                {t("vendors")}
-              </p>
-              <ul className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
-                {vendors.map((vendor) => (
-                  <li
-                    key={vendor._id}
-                    title={[vendor.userId, vendor.city].filter(Boolean).join(" · ")}
-                    className="max-w-full truncate rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700"
-                  >
-                    {vendor.name}
-                    {vendor.isBranch && (
-                      <span className="text-slate-500"> · {t("offer_vendor_branch")}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
 
           {isDiscountOffer &&
             offer.scopeType === "SPECIFIC_PRODUCTS" &&

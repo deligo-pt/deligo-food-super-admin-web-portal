@@ -22,6 +22,8 @@ import { toast } from "sonner";
 
 interface IProps {
   offersResult: { data: TOffer[]; meta?: TMeta };
+  /** Store names for the free delivery offers, by vendor `_id` */
+  vendorNames: Record<string, string>;
   title: string;
   subtitle?: string;
   showFilters?: boolean;
@@ -31,6 +33,7 @@ const sortFields = ["newest", "oldest"] as SortOptionKey[];
 
 export default function ActiveCampaigns({
   offersResult,
+  vendorNames,
   showFilters,
   title,
   subtitle,
@@ -166,6 +169,7 @@ export default function ActiveCampaigns({
       {/* Campaign Table */}
       <CampaignTable
         offers={offersResult?.data || []}
+        vendorNames={vendorNames}
         meta={offersResult?.meta as TMeta}
         handleStatusInfo={handleStatusInfo}
         handleOpenEditModal={handleOpenEditModal}

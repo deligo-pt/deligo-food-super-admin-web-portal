@@ -23,6 +23,11 @@ export default function OrderPricingSummary({ order }: IProps) {
     transactionId,
   } = order;
 
+  // Free delivery: the customer paid nothing, so DeliGo and/or the vendor did.
+  const paidByDeligo = payoutSummary?.deliverySubsidy?.platformFunded ?? 0;
+  const paidByVendor = payoutSummary?.deliverySubsidy?.vendorFunded ?? 0;
+  const freeDeliveryCost = paidByDeligo + paidByVendor;
+
   const getPaymentStatusColor = (status: string) => {
     switch (status) {
       case "PAID":
@@ -129,6 +134,18 @@ export default function OrderPricingSummary({ order }: IProps) {
           <div className="space-y-3 text-sm border-t border-gray-100 pt-3">
             <div className="font-semibold text-gray-800">{t("payout_summary")}</div>
 
+            {/* Who paid for the free delivery */}
+            {freeDeliveryCost > 0 && (
+              <div className="bg-gray-50 rounded-lg p-3 space-y-1.5" data-testid="free-delivery-paid-by">
+                <div className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                  {t("free_delivery_paid_by")}
+                </div>
+                <Row label="DeliGo" value={paidByDeligo} />
+                <Row label={t("vendor")} value={paidByVendor} />
+                <Row label={t("free_delivery_total_cost")} value={freeDeliveryCost} highlight />
+              </div>
+            )}
+
             {/* Platform / DeliGo */}
             <div className="bg-gray-50 rounded-lg p-3 space-y-1.5">
               <div className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
@@ -209,7 +226,7 @@ export default function OrderPricingSummary({ order }: IProps) {
               </div>
               <Row
                 label={t("rider_net_earnings")}
-                value={payoutSummary.rider?.riderNetEarnings || 0}
+                value={payoutSummary.rider?.riderNetPayout ?? payoutSummary.rider?.riderNetEarnings ?? 0}
                 highlight
               />
             </div>

@@ -115,6 +115,8 @@ function refusesPrepTime(result: { message?: string; data?: unknown }): boolean 
 }
 /** Choices for Order Rules → Default Preparation Time, in minutes. */
 const PREP_TIME_OPTIONS = [10, 15, 20];
+/** Choices for Order Rules → Customer Nearest Vendor Radius, in km. */
+const VENDOR_RADIUS_OPTIONS_KM = [5, 10, 15];
 
 export default function GlobalSettings({
   settingsResult: settings,
@@ -922,25 +924,51 @@ export default function GlobalSettings({
                         <FormField
                           control={form.control}
                           name="customerNearestVendorRadiusKm"
-                          render={({ field, fieldState }) => (
-                            <FormItem className="">
-                              <FormControl>
-                                <SettingsInput
-                                  fieldState={fieldState}
-                                  label={t("customer_nearest_vendor_radius")}
-                                  type="number"
-                                  value={field.value}
-                                  onChange={(e) =>
-                                    field.onChange(parseFloat(e.target.value))
-                                  }
-                                  suffix="km"
-                                  description={t("maximum_dis_between_customer_nearest_vendor")}
-                                  min={0}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
+                          render={({ field, fieldState }) => {
+                            // A radius saved earlier that isn't one of the choices stays listed, so it isn't lost.
+                            const saved = settings?.order?.nearestVendorRadiusKm;
+                            const options = [
+                              ...new Set([...VENDOR_RADIUS_OPTIONS_KM, ...(saved ? [saved] : [])]),
+                            ].sort((a, b) => a - b);
+                            return (
+                              <FormItem className="gap-0 content-start">
+                                <FormLabel className="block text-sm font-semibold text-gray-700 mb-1.5">
+                                  {t("customer_nearest_vendor_radius")}
+                                </FormLabel>
+                                <Select
+                                  value={field.value ? field.value.toString() : ""}
+                                  onValueChange={(value) => {
+                                    // The Select sends "" by itself when its options redraw (a language change).
+                                    if (value) field.onChange(Number(value));
+                                  }}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger
+                                      ref={field.ref}
+                                      onBlur={field.onBlur}
+                                      data-testid="nearest-vendor-radius"
+                                      className="w-full h-auto! rounded-xl border-gray-200 bg-gray-50 px-4 py-2.5 shadow-sm sm:text-sm"
+                                    >
+                                      <SelectValue placeholder={t("customer_nearest_vendor_radius_placeholder")} />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {options.map((km) => (
+                                      <SelectItem key={km} value={km.toString()}>
+                                        {km} km
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                {!fieldState.invalid && (
+                                  <p className="mt-1.5 text-xs text-gray-500">
+                                    {t("maximum_dis_between_customer_nearest_vendor")}
+                                  </p>
+                                )}
+                                <FormMessage />
+                              </FormItem>
+                            );
+                          }}
                         />
                         <FormField
                           control={form.control}
@@ -1053,7 +1081,7 @@ export default function GlobalSettings({
                                     field.onChange(parseFloat(e.target.value))
                                   }
                                   suffix="min/km"
-                                  description={t("defines_how_many_extra_minutes")}
+                                  description={t("defines_how_many_minutes")}
                                   min={0}
                                 />
                               </FormControl>
@@ -1076,7 +1104,7 @@ export default function GlobalSettings({
                                     field.onChange(parseFloat(e.target.value))
                                   }
                                   suffix="min"
-                                  description={t("defines_how_many_minutes")}
+                                  description={t("defines_how_many_extra_minutes")}
                                   min={0}
                                 />
                               </FormControl>

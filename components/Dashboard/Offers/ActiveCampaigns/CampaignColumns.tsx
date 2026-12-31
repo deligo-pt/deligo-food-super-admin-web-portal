@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TOffer } from "@/types/offer.type";
 import { isPlatformFreeDelivery } from "@/utils/offer.util";
+import { freeDeliveryVendorIds, shortVendorNames } from "@/utils/offerVendors";
 import { format } from "date-fns";
 import {
     CircleCheckBig,
@@ -28,6 +29,8 @@ interface GetCampaignColumnsParams {
     t: TFunction;
     lang: string;
     role: string;
+    /** Store names for the free delivery offers, by vendor `_id` */
+    vendorNames: Record<string, string>;
     router: AppRouterInstance;
     handleStatusInfo: (
         offerId: string,
@@ -42,6 +45,7 @@ export function getCampaignColumns({
     t,
     lang,
     role,
+    vendorNames,
     router,
     handleStatusInfo,
     handleOpenEditModal,
@@ -110,6 +114,26 @@ export function getCampaignColumns({
                             ? t("free_delivery")
                             : "N/A",
         },
+        {
+            header: (
+                <div className="text-[#DC3173] flex gap-2 items-center">
+                    <StoreIcon className="w-4" />
+                    {t("vendor")}
+                </div>
+            ),
+            // Free delivery only: which vendor the coupon is for.
+            accessor: (offer) => {
+                if (offer.offerType !== "FREE_DELIVERY") return "—";
+                const ids = freeDeliveryVendorIds(offer);
+                if (!ids.length) return offer.isGlobal ? t("all_vendors") : "—";
+                const names = ids.map((id) => vendorNames[id] ?? offer.vendorId?.userId ?? id);
+                return (
+                    <span className="block max-w-48 truncate" title={names.join(", ")}>
+                        {shortVendorNames(names)}
+                    </span>
+                );
+            },
+        },
         // {
         //     header: (
         //         <div className="text-[#DC3173] flex gap-2 items-center">
@@ -168,6 +192,14 @@ export function getCampaignColumns({
                         {(role === "ADMIN" || role === "SUPER_ADMIN") && isPlatformFreeDelivery(offer) && (
                             <DropdownMenuItem onClick={() => handleOpenEditModal(offer)}>
                                 {t("edit")}
+                            </DropdownMenuItem>
+                        )}
+
+                        {(role === "ADMIN" || role === "SUPER_ADMIN") && isPlatformFreeDelivery(offer) && (
+                            <DropdownMenuItem
+                                onClick={() => router.push("/admin/create-new-offer?clone=" + offer._id)}
+                            >
+                                {t("clone")}
                             </DropdownMenuItem>
                         )}
 

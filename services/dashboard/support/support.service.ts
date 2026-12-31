@@ -14,6 +14,8 @@ export const getAllTicketsReq = async (
   // Only sent when chosen, so the default order stays the server's own.
   const sortBy = queries.sortBy || "";
   const status = queries.status || "";
+  const userModel = queries.userModel || "";
+  const category = queries.category || "";
 
   const params = {
     limit,
@@ -21,6 +23,8 @@ export const getAllTicketsReq = async (
     ...(searchTerm ? { searchTerm } : {}),
     ...(sortBy ? { sortBy } : {}),
     ...(status ? { status } : {}),
+    ...(userModel ? { userModel } : {}),
+    ...(category ? { category } : {}),
   };
 
   const result = await catchAsync<TSupportTicket[]>(async () => {

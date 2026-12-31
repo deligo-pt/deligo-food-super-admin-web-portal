@@ -100,7 +100,9 @@ export default function ProductsSection({
   const isClickScrolling = useRef(false);
 
   // ── selection mode ─────────────────────────────────────────────
-  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  // "Clone" and "Delete" each start their own selection; the bar then shows only that action.
+  const [selectionMode, setSelectionMode] = useState<"clone" | "delete" | null>(null);
+  const isSelectionMode = selectionMode !== null;
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isSelectAllLoading, setIsSelectAllLoading] = useState(false);
   const [selectAllMode, setSelectAllMode] = useState(false);
@@ -287,14 +289,14 @@ export default function ProductsSection({
   }, [searchParams, router]);
 
   // ── selection helpers ──────────────────────────────────────────
-  const enterSelectionMode = () => {
-    setIsSelectionMode(true);
+  const enterSelectionMode = (mode: "clone" | "delete") => {
+    setSelectionMode(mode);
     setSelectedIds(new Set());
     setSelectAllMode(false);
   };
 
   const exitSelectionMode = () => {
-    setIsSelectionMode(false);
+    setSelectionMode(null);
     setSelectedIds(new Set());
     setSelectAllMode(false);
   };
@@ -793,7 +795,7 @@ export default function ProductsSection({
       />
 
       {/* The toolbar – one line on a laptop: status tabs, search, refresh,
-          sort and Select. It wraps on smaller screens. */}
+          sort, Clone and Delete. It wraps on smaller screens. */}
       <div className="shrink-0 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <ProductStatusTabs counts={statusCounts} />
         <div className="min-w-0 basis-full sm:basis-80 sm:flex-1">
@@ -803,7 +805,7 @@ export default function ProductsSection({
             trailing={
               isSelectionMode ? undefined : (
                 <>
-                    <span className="hidden text-sm text-gray-500 whitespace-nowrap 2xl:inline">
+                    <span className="hidden text-sm text-gray-500 whitespace-nowrap min-[1700px]:inline">
                       {totalProducts} {t("products") || "products"}
                       {hasMore && (
                         <>
@@ -817,11 +819,20 @@ export default function ProductsSection({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={enterSelectionMode}
+                      onClick={() => enterSelectionMode("clone")}
                       className="border-gray-200"
                     >
-                      <CheckSquare className="w-4 h-4 mr-1.5" />
-                      {t("select") || "Select"}
+                      <Copy className="hidden w-4 h-4 mr-1.5 2xl:block" />
+                      {t("clone")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => enterSelectionMode("delete")}
+                      className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="hidden w-4 h-4 mr-1.5 2xl:block" />
+                      {t("delete")}
                     </Button>
                 </>
               )
@@ -868,26 +879,28 @@ export default function ProductsSection({
               {t("clear") || "Clear"}
             </Button>
 
-            <Button
-              size="sm"
-              onClick={() => openCopyModal()}
-              disabled={selectedIds.size === 0}
-              className="bg-[#DC3173] hover:bg-[#DC3173]/90 text-white"
-            >
-              <Copy className="w-4 h-4 mr-1.5" />
-              {t("copy_to_branch") || "Copy to Branch"}
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsBulkDeleteOpen(true)}
-              disabled={selectedIds.size === 0 || isSelectAllLoading}
-              className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-600"
-            >
-              <Trash2 className="w-4 h-4 mr-1.5" />
-              {t("delete_selected")}
-            </Button>
+            {selectionMode === "clone" ? (
+              <Button
+                size="sm"
+                onClick={() => openCopyModal()}
+                disabled={selectedIds.size === 0}
+                className="bg-[#DC3173] hover:bg-[#DC3173]/90 text-white"
+              >
+                <Copy className="w-4 h-4 mr-1.5" />
+                {t("copy_to_branch") || "Clone to branch"}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsBulkDeleteOpen(true)}
+                disabled={selectedIds.size === 0 || isSelectAllLoading}
+                className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="w-4 h-4 mr-1.5" />
+                {t("delete_selected")}
+              </Button>
+            )}
 
             <Button
               variant="outline"

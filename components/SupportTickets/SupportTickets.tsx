@@ -5,11 +5,12 @@ import AllFilters from "@/components/Filtering/AllFilters";
 import PaginationComponent from "@/components/Filtering/PaginationComponent";
 import SingleTicketCard from "@/components/SupportTickets/SingleTicketCard";
 import SupportChatSheet from "@/components/SupportTickets/SupportChatSheet";
+import TicketSenderTabs from "@/components/SupportTickets/TicketSenderTabs";
 import { Button } from "@/components/ui/button";
 import TitleHeader from "@/components/TitleHeader/TitleHeader";
 import { useAdminChatSocket } from "@/hooks/use-chat-socket";
 import { useTranslation } from "@/hooks/use-translation";
-import { TMeta } from "@/types";
+import { FilterOption, TMeta } from "@/types";
 import { TConversationStatus } from "@/types/chat.type";
 import { TSupportTicket, TTicketStatus } from "@/types/support.type";
 import { getCookie } from "@/utils/cookies";
@@ -17,7 +18,7 @@ import { getSortOptions, SortOptionKey } from "@/utils/sortOptions";
 import { AnimatePresence } from "framer-motion";
 import { MessageSquareIcon, RotateCw, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 const STATUS: Record<TConversationStatus, string> = {
   OPEN: "bg-yellow-100 text-yellow-800",
@@ -36,12 +37,43 @@ export default function SupportTickets({
   ticketData,
   correctedAddress,
 }: IProps) {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
   const [isRetrying, startRetry] = useTransition();
   const sortOptions = getSortOptions(t, sortFields);
+  // Kept between renders: a new message must not reset a choice being made in
+  // the open filter box. Every choice goes back to page 1.
+  const filterOptions = useMemo<FilterOption[]>(() => {
+    const items = (values: string[], prefix: string) =>
+      values.map((value) => ({
+        value,
+        label: t(`${prefix}_${value.toLowerCase()}`),
+        clearKeys: ["page"],
+      }));
+    return [
+      {
+        key: "status",
+        label: "status",
+        placeholder: t("ticket_any_status"),
+        type: "select",
+        items: items(["OPEN", "IN_PROGRESS", "CLOSED"], "ticket_status"),
+      },
+      {
+        key: "category",
+        label: "ticket_topic",
+        placeholder: t("ticket_any_topic"),
+        type: "select",
+        items: items(
+          ["ORDER_ISSUE", "PAYMENT", "IVA_INVOICE", "TECHNICAL", "GENERAL"],
+          "ticket_topic",
+        ),
+      },
+    ];
+    // `t` is new on every render; the texts only change with the language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
 
   const [ticket, setTicket] = useState<TSupportTicket | null>(null);
   const [tickets, setTickets] = useState<TSupportTicket[]>(
@@ -111,7 +143,8 @@ export default function SupportTickets({
         subtitle={t("manage_and_respond_support_requests")}
       />
 
-      <AllFilters sortOptions={sortOptions} />
+      <TicketSenderTabs />
+      <AllFilters sortOptions={sortOptions} filterOptions={filterOptions} />
 
       {/* Card Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -46,6 +46,8 @@ import { DocumentViewer } from "@/components/common/DocumentViewer";
 interface IProps {
   /** May this admin verify a landline (plan.md Phase 5). */
   canVerifyPhone?: boolean;
+  /** When each rider entered this fleet, by `userId`. */
+  riderStartDates?: Record<string, string>;
   agentData: {
     meta: TMeta;
     data: {
@@ -56,7 +58,7 @@ interface IProps {
   }
 }
 
-export default function FleetManagerDetails({ agentData, canVerifyPhone = false }: IProps) {
+export default function FleetManagerDetails({ agentData, canVerifyPhone = false, riderStartDates }: IProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { meta, data } = agentData;
@@ -463,7 +465,7 @@ export default function FleetManagerDetails({ agentData, canVerifyPhone = false 
             icon={<BriefcaseIcon size={20} />}
             defaultOpen={true}
           >
-            <FleetRidersTable riders={data?.deliveryPartners || []} meta={meta} isLoading={ridersTransition[0]} />
+            <FleetRidersTable riders={data?.deliveryPartners || []} meta={meta} isLoading={ridersTransition[0]} startDates={riderStartDates} />
             {!!meta?.total && meta?.total > 0 && (
               <div className="px-6 mt-4">
                 <PaginationComponent

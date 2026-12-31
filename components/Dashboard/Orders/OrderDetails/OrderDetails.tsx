@@ -1258,15 +1258,18 @@ export default function OrderDetails({
                               </span>{" "}
                               {order.offer.offerApplied.discountType || "N/A"}
                             </div>
-                            <div>
-                              <span className="text-gray-500">
-                                {t("discount_value")}:
-                              </span>{" "}
-                              {order.offer.offerApplied.discountType ===
-                                "PERCENT"
-                                ? `${order.offer.offerApplied.discountValue}%`
-                                : `€${order.offer.offerApplied.discountValue}`}
-                            </div>
+                            {/* A free delivery offer has no value of its own. */}
+                            {order.offer.offerApplied.discountValue != null && (
+                              <div>
+                                <span className="text-gray-500">
+                                  {t("discount_value")}:
+                                </span>{" "}
+                                {order.offer.offerApplied.discountType ===
+                                  "PERCENT"
+                                  ? `${order.offer.offerApplied.discountValue}%`
+                                  : `€${order.offer.offerApplied.discountValue}`}
+                              </div>
+                            )}
                             {order.offer.offerApplied.maxDiscountAmount !=
                               null && (
                                 <div className="col-span-2">
