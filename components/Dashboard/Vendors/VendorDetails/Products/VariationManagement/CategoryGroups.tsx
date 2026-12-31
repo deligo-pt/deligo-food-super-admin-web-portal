@@ -73,7 +73,8 @@ export default function CategoryGroups({
                 {group.products.length} {t(group.products.length === 1 ? "product_one" : "products_count")}
               </span>
             </button>
-            {open && <div className="space-y-4">{group.products.map(renderProduct)}</div>}
+            {/* Indented about 0.5 cm, so it's clear which category they belong to. */}
+            {open && <div className="ml-5 space-y-4">{group.products.map(renderProduct)}</div>}
           </section>
         );
       })}

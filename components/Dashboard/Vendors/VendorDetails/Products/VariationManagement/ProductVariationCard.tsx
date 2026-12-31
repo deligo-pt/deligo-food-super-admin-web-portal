@@ -168,9 +168,10 @@ export default function ProductVariationCard({ product, businessTypeSlug, t, ven
       animate={{ opacity: 1, y: 0 }}
       className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
     >
-      {/* Header */}
+      {/* Header. On phones the buttons go on their own line, so they don't
+          cover the category and the name. */}
       <div
-        className="p-5 flex items-center gap-5 cursor-pointer select-none"
+        className="p-4 flex flex-wrap items-center gap-x-3 gap-y-2.5 cursor-pointer select-none sm:flex-nowrap sm:gap-x-5 sm:p-5"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="w-14 h-14 rounded-xl overflow-hidden bg-gray-50 shrink-0 border border-gray-100">
@@ -199,15 +200,15 @@ export default function ProductVariationCard({ product, businessTypeSlug, t, ven
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 mt-1.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
             {variationCount > 0 ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-600">
-                <LayersIcon size={11} />
+              <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-600">
+                <LayersIcon size={11} className="shrink-0" />
                 {variationCount} {t("variation")}{variationCount !== 1 ? "s" : ""} ·{" "}
                 {optionCount} {t("option")}{optionCount !== 1 ? "s" : ""}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
                 {t("no_variations")}
               </span>
             )}
@@ -217,7 +218,7 @@ export default function ProductVariationCard({ product, businessTypeSlug, t, ven
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
           {/* Copy these variations to other products (plan.md §11.5). */}
           {hasVariation && (
             <button
