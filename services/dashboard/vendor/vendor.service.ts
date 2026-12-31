@@ -4,10 +4,10 @@ import { USER_ROLE } from "@/consts/user.const";
 import { serverFetch } from "@/lib/fetchHelper";
 import { serverRequest } from "@/lib/serverFetch";
 import { TMeta } from "@/types";
-import { TOfferVendorOption } from "@/types/offer.type";
+import { TOffer, TOfferVendorOption } from "@/types/offer.type";
 import { TVendor } from "@/types/user.type";
 import { catchAsync } from "@/utils/catchAsync";
-import { toOfferVendorOption } from "@/utils/offerVendors";
+import { freeDeliveryVendorIds, toOfferVendorOption } from "@/utils/offerVendors";
 import { revalidatePath, revalidateTag } from "next/cache";
 
 export const getAllVendorsReq = async (
@@ -104,6 +104,15 @@ export const getOfferVendorsByIdReq = async (ids: string[]): Promise<TOfferVendo
   );
 
   return ids.map((id) => found.get(id) ?? { _id: id, name: id });
+};
+
+/** Store names for the free delivery offers of one list page, read once for the whole page. Key: vendor `_id`. */
+export const getOfferVendorNamesReq = async (offers: TOffer[]): Promise<Record<string, string>> => {
+  const ids = [...new Set((offers ?? []).flatMap(freeDeliveryVendorIds))];
+  if (!ids.length) return {};
+  const vendors = await getOfferVendorsByIdReq(ids);
+  // One that can't be read comes back with its id as the name: left out.
+  return Object.fromEntries(vendors.filter((v) => v.name !== v._id).map((v) => [v._id, v.name]));
 };
 
 export const getSingleVendorReq = async (id: string) => {

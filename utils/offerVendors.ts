@@ -1,4 +1,4 @@
-import { TOfferVendorOption } from "@/types/offer.type";
+import { TOffer, TOfferVendorOption } from "@/types/offer.type";
 import { TVendor } from "@/types/user.type";
 import { getOfferErrorKey } from "@/utils/offer.error";
 
@@ -40,3 +40,14 @@ export const refusedVendorsMessage = (
 /** Same vendors, whatever the order */
 export const sameVendors = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.every((id) => b.includes(id));
+
+/** The vendor `_id`s a free delivery offer is for: the chosen ones, or the vendor it was made for. Empty = all vendors. */
+export const freeDeliveryVendorIds = (offer: TOffer): string[] => {
+  if (offer.offerType !== "FREE_DELIVERY") return [];
+  if (offer.isGlobal) return offer.applicableVendors ?? [];
+  return offer.vendorId?._id ? [offer.vendorId._id as string] : [];
+};
+
+/** "Store A +2": the first name and how many more there are. */
+export const shortVendorNames = (names: string[]): string =>
+  names.length > 1 ? `${names[0]} +${names.length - 1}` : (names[0] ?? "");

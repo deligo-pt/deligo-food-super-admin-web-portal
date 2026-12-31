@@ -75,13 +75,15 @@ import z from "zod";
 
 const DELIGO = "#DC3173";
 
-/** The delivery distances an admin can choose; null = the global radius. */
+/** The delivery distances an admin can choose. A vendor without its own radius (null) follows Global Settings. */
 const RADIUS_OPTIONS_KM = [5, 10, 15];
 
 interface IProps {
   businessCategories: TBusinessCategoryResponse[];
   vendor: TVendor;
   cuisines: TCuisine[];
+  /** The radius from Global Settings; undefined when it could not be loaded. */
+  defaultRadiusKm?: number;
 }
 
 type TVendorForm = z.infer<ReturnType<typeof addVendorValidation>>;
@@ -100,6 +102,7 @@ export default function UpdateVendor({
   businessCategories,
   vendor,
   cuisines,
+  defaultRadiusKm,
 }: IProps) {
   const [vendorState, setVendorState] = useState(vendor);
   const { t } = useTranslation();
@@ -1405,38 +1408,50 @@ export default function UpdateVendor({
                     <FormField
                       control={form.control}
                       name="customDeliveryRadiusKm"
-                      render={({ field }) => (
-                        <FormItem className="mt-4">
-                          <FormLabel>{t("delivery_radius_km")}</FormLabel>
-                          <Select
-                            name={field.name}
-                            value={field.value == null ? "global" : String(field.value)}
-                            onValueChange={(value) => {
-                              // The Select sends "" by itself when its options redraw (a language change).
-                              if (value) field.onChange(value === "global" ? null : Number(value));
-                            }}
-                          >
-                            <FormControl>
-                              <SelectTrigger ref={field.ref} onBlur={field.onBlur} className="w-full">
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="global">{t("global_radius")}</SelectItem>
-                              {/* A radius saved before these options stays until another is chosen. */}
-                              {[...new Set([...RADIUS_OPTIONS_KM, vendor?.customDeliveryRadiusKm ?? 5])]
-                                .sort((a, b) => a - b)
-                                .map((km) => (
+                      render={({ field }) => {
+                        const savedRadiusKm = vendorState?.customDeliveryRadiusKm ?? null;
+                        // The default, and a radius saved before these options, stay in the list.
+                        const radiusOptions = [
+                          ...new Set([...RADIUS_OPTIONS_KM, defaultRadiusKm, savedRadiusKm]),
+                        ]
+                          .filter((km) => !!km)
+                          .sort((a, b) => a! - b!);
+                        const shownRadiusKm = field.value ?? defaultRadiusKm;
+
+                        return (
+                          <FormItem className="mt-4 grid-cols-1">
+                            <FormLabel>{t("delivery_radius_km")}</FormLabel>
+                            <Select
+                              name={field.name}
+                              value={shownRadiusKm ? String(shownRadiusKm) : ""}
+                              onValueChange={(value) => {
+                                // The Select sends "" by itself when its options redraw (a language change).
+                                if (!value) return;
+                                const km = Number(value);
+                                // Back on the default before saving: this vendor keeps following Global Settings.
+                                field.onChange(savedRadiusKm === null && km === defaultRadiusKm ? null : km);
+                              }}
+                            >
+                              <FormControl>
+                                <SelectTrigger ref={field.ref} onBlur={field.onBlur} className="w-full">
+                                  <SelectValue placeholder={t("delivery_radius_default_not_loaded")} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {radiusOptions.map((km) => (
                                   <SelectItem key={km} value={String(km)}>
-                                    {km} km
+                                    {km} km{km === defaultRadiusKm && ` (${t("delivery_radius_default")})`}
                                   </SelectItem>
                                 ))}
-                            </SelectContent>
-                          </Select>
-                          <FormDescription>{t("delivery_radius_hint")}</FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                              </SelectContent>
+                            </Select>
+                            <FormDescription>
+                              {t(field.value == null ? "delivery_radius_hint_default" : "delivery_radius_hint_own")}
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
                     />
                   </Card>
                 </div>

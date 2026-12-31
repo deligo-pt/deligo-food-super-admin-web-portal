@@ -6,7 +6,9 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TDeliveryPartner } from "@/types/delivery-partner.type";
+import { formatLogTime } from "@/utils/activityLog";
 import {
+    CalendarDays,
     Cog,
     IdCard,
     Mail,
@@ -21,11 +23,16 @@ type TFunction = (key: string) => string;
 interface GetFleetRidersColumnsParams {
     t: TFunction;
     router: AppRouterInstance;
+    lang: "en" | "pt";
+    /** When each rider entered this fleet, by `userId`. Missing = not known. */
+    startDates: Record<string, string>;
 }
 
 export function getFleetRidersColumns({
     t,
     router,
+    lang,
+    startDates,
 }: GetFleetRidersColumnsParams): Column<Partial<TDeliveryPartner>>[] {
     return [
         {
@@ -70,6 +77,19 @@ export function getFleetRidersColumns({
                 </div>
             ),
             accessor: "email",
+        },
+        {
+            header: (
+                <div className="text-[#DC3173] flex gap-2 items-center">
+                    <CalendarDays className="w-4" />
+                    {t("start_date")}
+                </div>
+            ),
+            accessor: (rider) => (
+                <span className="whitespace-nowrap">
+                    {formatLogTime(startDates[rider.userId ?? ""], lang).date}
+                </span>
+            ),
         },
         {
             header: (

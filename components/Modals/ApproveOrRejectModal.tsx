@@ -12,13 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useTranslation } from "@/hooks/use-translation";
 import {
   approveOrRejectReq,
@@ -26,6 +19,7 @@ import {
 } from "@/services/auth/approve-or-reject.service";
 import { getVendorRanksReq } from "@/services/dashboard/vendor-rank/vendor-rank.service";
 import { TVendorRank } from "@/types/vendor-rank.type";
+import { cn } from "@/lib/utils";
 import { getRankErrorKey, getRankErrorMessage } from "@/utils/vendor-rank.error";
 import { Award, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -107,7 +101,6 @@ export default function ApproveOrRejectModal({
       : ranks.some((r) => r._id === currentRankId)
         ? currentRankId
         : "";
-  const selectedRank = ranks.find((r) => r._id === selectedRankId);
   const rankMissing = needsRank && !selectedRankId && !currentRankId;
   // Nothing to choose from (or still loading) and no rank assigned yet.
   const approveBlocked =
@@ -240,7 +233,7 @@ export default function ApproveOrRejectModal({
 
           {needsRank && (
             <div className="grid gap-2">
-              <Label htmlFor="approve-rank">{t("rank")}</Label>
+              <Label id="approve-rank-label">{t("rank")}</Label>
 
               {ranksState === "loading" && (
                 <div className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm text-gray-500">
@@ -268,53 +261,57 @@ export default function ApproveOrRejectModal({
               )}
 
               {ranksState === "ready" && ranks.length > 0 && (
-                <Select
-                  value={selectedRankId}
-                  onValueChange={(value) => {
-                    setPicked({ key: loadKey, rankId: value });
-                    setRankError("");
-                  }}
+                <div
+                  role="radiogroup"
+                  aria-labelledby="approve-rank-label"
+                  aria-invalid={!!rankError}
+                  className="-m-1 grid max-h-[45vh] gap-2 overflow-y-auto p-1"
                 >
-                  <SelectTrigger
-                    id="approve-rank"
-                    aria-invalid={!!rankError}
-                    className="w-full focus:ring-[#DC3173] focus:border-[#DC3173]"
-                  >
-                    <SelectValue placeholder={t("select_rank")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ranks.map((r) => (
-                      <SelectItem key={r._id} value={r._id}>
-                        <span className="font-mono font-semibold">{r.code}</span>
-                        <span className="text-gray-600">{r.name}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-
-              {selectedRank && (
-                <div className="grid grid-cols-3 gap-2 rounded-lg border border-pink-100 bg-pink-50/60 p-3 text-xs">
-                  <div>
-                    <p className="text-gray-500">{t("commission_rate_percent")}</p>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {selectedRank.commissionRate}%
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500">{t("commission_basis")}</p>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {selectedRank.commissionBasis === "AFTER_VAT"
-                        ? t("after_vat")
-                        : t("before_vat")}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500">{t("min_product_discount_percent")}</p>
-                    <p className="text-sm font-semibold text-gray-900">
-                      {selectedRank.minProductDiscount}%
-                    </p>
-                  </div>
+                  {ranks.map((r) => (
+                    <label
+                      key={r._id}
+                      className={cn(
+                        "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                        "has-focus-visible:ring-2 has-focus-visible:ring-[#DC3173]/40",
+                        r._id === selectedRankId
+                          ? "border-[#DC3173] bg-pink-50/60"
+                          : "border-gray-200 hover:bg-gray-50",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="approve-rank"
+                        value={r._id}
+                        checked={r._id === selectedRankId}
+                        onChange={() => {
+                          setPicked({ key: loadKey, rankId: r._id });
+                          setRankError("");
+                        }}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[#DC3173] outline-none"
+                      />
+                      <span className="grid min-w-0 flex-1 gap-2">
+                        <span className="text-sm wrap-break-word">
+                          <span className="font-mono font-semibold">{r.code}</span>{" "}
+                          <span className="text-gray-600">{r.name}</span>
+                        </span>
+                        <span className="grid gap-1 text-xs sm:grid-cols-3 sm:gap-2">
+                          {[
+                            [t("rank_commission"), `${r.commissionRate}%`],
+                            [
+                              t("commission_basis"),
+                              t(r.commissionBasis === "AFTER_VAT" ? "after_vat" : "before_vat"),
+                            ],
+                            [t("rank_min_product_discount"), `${r.minProductDiscount}%`],
+                          ].map(([label, value]) => (
+                            <span key={label} className="flex items-baseline justify-between gap-2 sm:flex-col sm:justify-start sm:gap-0.5">
+                              <span className="text-gray-500">{label}</span>
+                              <span className="text-sm font-semibold text-gray-900">{value}</span>
+                            </span>
+                          ))}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
                 </div>
               )}
 

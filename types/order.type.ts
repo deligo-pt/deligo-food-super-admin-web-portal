@@ -173,8 +173,11 @@ export interface TOrder {
       earningsWithoutTax?: number;
       payableTax?: number;
       riderNetPayout?: number;
+      /** Not sent by the API (0 of 257 orders, 31 Dec 2026); kept as a fallback. */
       riderNetEarnings?: number;
     };
+    /** Free delivery orders only: who paid the delivery fee, VAT included. */
+    deliverySubsidy?: { platformFunded?: number; vendorFunded?: number };
   };
   offer: {
     isApplied: boolean;

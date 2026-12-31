@@ -71,11 +71,11 @@ export default function CopyToBranchModal({
             <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
                 <DialogHeader className="bg-[#DC3173] text-white px-6 py-5">
                     <DialogTitle className="text-white text-lg font-semibold">
-                        {t("copy_to_branch") || "Copy to Branch"}
+                        {t("copy_to_branch") || "Clone to branch"}
                     </DialogTitle>
                     <p className="text-white/80 text-sm mt-0.5">
                         {t("select_a_branch_to_copy") ||
-                            "Select a branch to copy this product"}
+                            "Select the branches to clone to"}
                     </p>
                 </DialogHeader>
 
@@ -204,7 +204,7 @@ export default function CopyToBranchModal({
                         {isCopying && (
                             <Loader2 className="w-4 h-4 animate-spin mr-2" />
                         )}
-                        {t("copy_product") || "Copy Product"}
+                        {t("copy_product") || "Clone"}
                     </Button>
                 </DialogFooter>
             </DialogContent>

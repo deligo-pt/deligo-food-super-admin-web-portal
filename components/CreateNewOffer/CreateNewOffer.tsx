@@ -62,11 +62,38 @@ type TOfferForm = z.infer<typeof offerValidation>;
 interface IProps {
   itemsResult: { data: TProduct[]; meta?: TMeta };
   productCategories: { data: TProductCategoryResponse[]; meta?: TMeta };
+  /** A platform free delivery offer to start from; nothing is saved before "Create". */
+  cloneFrom?: TOffer;
+  /** The offer to clone could not be read, or is of another type. */
+  cloneFailed?: boolean;
 }
+
+/**
+ * What a clone takes over from the first offer. The code, the dates and the vendors
+ * stay as on a new offer: they are what makes the new one different.
+ */
+const cloneDefaults = (offer: TOffer): Partial<TOfferForm> => {
+  const bothLanguages = (text?: { en?: string; pt?: string }) => ({
+    en: text?.en || text?.pt || "",
+    pt: text?.pt || text?.en || "",
+  });
+  return {
+    title: bothLanguages(offer.title),
+    description: bothLanguages(offer.description),
+    offerType: "FREE_DELIVERY",
+    minOrderAmount: offer.minOrderAmount ?? 0,
+    vendorSharePercent: offer.vendorSharePercent,
+    maxUsageCount: offer.maxUsageCount ? String(offer.maxUsageCount) : "",
+    userUsageLimit: offer.userUsageLimit ? String(offer.userUsageLimit) : "",
+    isAutoApply: offer.isAutoApply,
+  };
+};
 
 export default function CreateNewOffer({
   itemsResult,
   productCategories,
+  cloneFrom,
+  cloneFailed,
 }: IProps) {
   const { lang } = useStore();
   const { t } = useTranslation();
@@ -167,7 +194,8 @@ export default function CreateNewOffer({
       firstOrderRequireVerifiedPhone: true,
       firstOrderMaxRestores: 2,
 
-      currentLang: lang
+      currentLang: lang,
+      ...(cloneFrom && cloneDefaults(cloneFrom)),
     },
   });
   const { formState: { isSubmitting } } = form;
@@ -374,6 +402,21 @@ export default function CreateNewOffer({
         title={t("create_new_offer")}
         subtitle={t("add_promotion_boost_restuarant_sales")}
       />
+
+      {cloneFrom && (
+        <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 wrap-break-word">
+          <span className="font-semibold">
+            {t("offer_clone_of")}: {cloneFrom.title?.[lang] || cloneFrom.title?.en || cloneFrom.title?.pt}
+          </span>
+          {" — "}
+          {t(cloneFrom.isAutoApply ? "offer_clone_hint_auto" : "offer_clone_hint_code")}
+        </p>
+      )}
+      {cloneFailed && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {t("offer_clone_failed")}
+        </p>
+      )}
 
       <Card className="rounded-3xl bg-white border shadow-lg">
         <CardContent className="p-0">

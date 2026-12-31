@@ -14,6 +14,7 @@ import { TMeta } from "@/types";
 
 interface IProps {
   offers: TOffer[];
+  vendorNames: Record<string, string>;
   meta: TMeta;
   handleStatusInfo: (
     offerId: string,
@@ -26,6 +27,7 @@ interface IProps {
 
 export default function CampaignTable({
   offers,
+  vendorNames,
   meta,
   handleStatusInfo,
   handleOpenEditModal,
@@ -42,6 +44,7 @@ export default function CampaignTable({
     t,
     lang,
     role,
+    vendorNames,
     router,
     handleStatusInfo,
     handleOpenEditModal,
