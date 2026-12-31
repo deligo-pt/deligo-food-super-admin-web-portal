@@ -441,10 +441,12 @@ export default function Sidebar({ open, setOpen, admin }: IProps) {
 
   return (
     <>
-      {/* Mobile Top Bar */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white shadow-md fixed top-0 left-0 w-full z-50">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#DC3173] overflow-hidden shadow-md">
+      {/* Mobile Top Bar. Fits from 320px, like the vendor panel's: the icons are
+          compact and the word "DeliGo" is hidden below 400px, so the menu
+          button is never pushed off the screen. */}
+      <div className="md:hidden flex items-center justify-between gap-2 px-3 min-[400px]:px-4 py-3 bg-white shadow-md fixed top-0 left-0 w-full z-50">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-[#DC3173] overflow-hidden shadow-md">
             <Image
               src="/deligoLogo.png"
               alt="DeliGo Logo"
@@ -454,11 +456,11 @@ export default function Sidebar({ open, setOpen, admin }: IProps) {
               unoptimized
             />
           </div>
-          <h1 className="font-bold text-xl text-[#DC3173]">DeliGo</h1>
+          <h1 className="hidden min-[400px]:block truncate font-bold text-xl text-[#DC3173]">DeliGo</h1>
         </div>
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0 relative z-1001">
-          <TopbarIcons admin={admin} />
-          <button onClick={() => setMobileOpen(true)} className="relative">
+        <div className="flex items-center gap-1.5 min-[400px]:gap-2 sm:gap-3 shrink-0 relative z-1001">
+          <TopbarIcons admin={admin} compact />
+          <button aria-label="Menu" onClick={() => setMobileOpen(true)} className="relative shrink-0">
             <Menu size={24} className="text-gray-700" />
             {stats.total > 0 && (
               <span

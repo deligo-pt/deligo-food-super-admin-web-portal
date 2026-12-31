@@ -32,9 +32,11 @@ const PRIMARY = "#DC3173";
 
 type IProps = {
   admin?: TAdmin;
+  /** Smaller language select and avatar, for the phone bar. */
+  compact?: boolean;
 };
 
-export default function TopbarIcons({ admin }: IProps) {
+export default function TopbarIcons({ admin, compact = false }: IProps) {
   const { lang, setLang } = useStore();
   const [langOpen, setLangOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -123,7 +125,7 @@ export default function TopbarIcons({ admin }: IProps) {
           value={lang}
           onValueChange={(value: "en" | "pt") => handleLangChange(value)}
         >
-          <SelectTrigger className="w-17.5 hover:border hover:border-[#DC3173]">
+          <SelectTrigger className={`${compact ? "w-14.5 gap-1 px-2" : "w-17.5"} hover:border hover:border-[#DC3173]`}>
             <SelectValue placeholder="Language" />
           </SelectTrigger>
           <SelectContent>
@@ -166,7 +168,7 @@ export default function TopbarIcons({ admin }: IProps) {
             setProfileOpen((s) => !s);
             setLangOpen(false);
           }}
-          className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-pink-50 transition"
+          className={`flex items-center gap-2 rounded-lg ${compact ? "px-1" : "px-2"} py-1 hover:bg-pink-50 transition`}
         >
           {admin?.profilePhoto &&
             admin?.profilePhoto !== "<admin_profile_photo_url>" ? (
@@ -175,7 +177,7 @@ export default function TopbarIcons({ admin }: IProps) {
               alt="avatar"
               width={36}
               height={36}
-              className="rounded-full border-2 border-pink-200 object-cover w-9 h-9"
+              className={`rounded-full border-2 border-pink-200 object-cover ${compact ? "w-8 h-8" : "w-9 h-9"}`}
             />
           ) : (
             <div className="flex items-center justify-center rounded-full border-2 border-pink-200 object-cover w-8 h-8">
