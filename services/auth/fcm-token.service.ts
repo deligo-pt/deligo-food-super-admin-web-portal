@@ -9,7 +9,7 @@ export const updateFcmTockenReq = async (
 ) => {
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_BASE_URL}/auth/update-fcm-token`,
+      `${process.env.API_BASE_URL}/auth/update-fcm-token`,
       {
         method: "POST",
         headers: {

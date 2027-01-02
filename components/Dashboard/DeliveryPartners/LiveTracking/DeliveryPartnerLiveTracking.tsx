@@ -369,7 +369,7 @@ export default function DeliveryPartnerLiveTracking({ initialData }: IProps) {
                         disableDefaultUI={false}
                         // mapId is NOT the API key. Use a Map ID from Google Cloud Console
                         // (required for AdvancedMarker). Leave undefined if you don't have one yet.
-                        mapId={process.env.NEXT_PUBLIC_GOOGLE_MAP_ID}
+                        mapId={process.env.GOOGLE_MAP_ID}
                         className="w-full h-full"
                         style={{ width: "100%", height: "100%" }}
                     >

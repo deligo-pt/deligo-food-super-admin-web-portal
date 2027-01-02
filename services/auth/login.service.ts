@@ -5,7 +5,7 @@ import { TDeviceDetails } from "@/types";
 import { catchAsync } from "@/utils/catchAsync";
 import { cookies } from "next/headers";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000/api/v1";
+const BASE_URL = process.env.API_BASE_URL || "http://localhost:5000/api/v1";
 
 export const loginReq = async (data: {
   email: string;

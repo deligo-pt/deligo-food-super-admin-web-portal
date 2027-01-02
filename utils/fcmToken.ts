@@ -31,7 +31,7 @@ export async function getFcmToken(): Promise<string | null> {
 
     const token = await Promise.race([
       getToken(messaging, {
-        vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY!,
+        vapidKey: process.env.FIREBASE_VAPID_KEY!,
       }),
       new Promise<null>((_, reject) =>
         setTimeout(() => reject(new Error("getToken timeout")), 7000)
@@ -55,7 +55,7 @@ export async function getFcmToken(): Promise<string | null> {
 
         // Retry with timeout
         const retryToken = await Promise.race([
-          getToken(messaging, { vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY! }),
+          getToken(messaging, { vapidKey: process.env.FIREBASE_VAPID_KEY! }),
           new Promise<null>((_, reject) => setTimeout(() => reject(new Error("Retry timeout")), 8000))
         ]);
 
@@ -86,7 +86,7 @@ export async function getFcmToken(): Promise<string | null> {
 //     const registration = await navigator.serviceWorker.ready;
 
 //     const token = await getToken(messaging, {
-//       vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY!,
+//       vapidKey: process.env.FIREBASE_VAPID_KEY!,
 //       serviceWorkerRegistration: registration,
 //     });
 
