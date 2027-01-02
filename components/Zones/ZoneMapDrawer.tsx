@@ -338,7 +338,7 @@ export function ZoneMapDrawer({
                     gestureHandling="greedy"
                     disableDefaultUI={false}
                     style={{ width: "100%", height: "100%" }}
-                // optional: mapId={process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID}
+                // optional: mapId={process.env.GOOGLE_MAPS_MAP_ID}
                 />
                 {isDrawing && (
                     <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-background/90 backdrop-blur px-3 py-1.5 rounded-md text-sm shadow border z-10">

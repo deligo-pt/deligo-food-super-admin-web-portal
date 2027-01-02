@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 
 const backendUrl =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.API_BASE_URL ||
   "http://localhost:5000/api/v1";
 
 async function createHeaders(

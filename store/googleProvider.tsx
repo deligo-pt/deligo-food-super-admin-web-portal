@@ -8,11 +8,11 @@ export function GoogleMapsProvider({
 }: {
     children: React.ReactNode;
 }) {
-    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY;
 
     if (!apiKey) {
         // This prevents the crash and shows a clear message in the console
-        console.error("NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is missing");
+        console.error("GOOGLE_MAPS_API_KEY is missing");
         return <>{children}</>;
     }
 

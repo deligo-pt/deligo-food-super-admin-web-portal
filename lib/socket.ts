@@ -14,7 +14,7 @@ let SOSSocket: Socket | null = null;
 
 export const getSocket = (token: string) => {
   if (!socket) {
-    socket = io(process.env.NEXT_PUBLIC_SOCKET_URL!, {
+    socket = io(process.env.SOCKET_URL!, {
       auth: { token },
       withCredentials: true,
     });
@@ -24,7 +24,7 @@ export const getSocket = (token: string) => {
 
 export const getAdminSocket = (token: string) => {
   if (!adminSocket) {
-    adminSocket = io(process.env.NEXT_PUBLIC_SOCKET_URL!, {
+    adminSocket = io(process.env.SOCKET_URL!, {
       auth: { token },
       withCredentials: true,
     });
@@ -34,7 +34,7 @@ export const getAdminSocket = (token: string) => {
 
 export const getSOSSocket = (token: string) => {
   if (!SOSSocket) {
-    SOSSocket = io(process.env.NEXT_PUBLIC_SOCKET_URL!, {
+    SOSSocket = io(process.env.SOCKET_URL!, {
       auth: { token },
       withCredentials: true,
     });
