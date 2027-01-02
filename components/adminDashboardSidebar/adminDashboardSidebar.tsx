@@ -280,6 +280,10 @@ export default function Sidebar({ open, setOpen, admin }: IProps) {
         { name: t("preparing_orders"), path: "/admin/preparing-orders" },
         { name: t("on_the_way_orders"), path: "/admin/on-the-way-orders" },
         { name: t("delivery_exceptions"), path: "/admin/delivery-exceptions" },
+        // The invoice APIs refuse a normal admin
+        ...(admin?.role === "SUPER_ADMIN"
+          ? [{ name: t("mi_title"), path: "/admin/missing-invoices" }]
+          : []),
       ],
     },
     {
