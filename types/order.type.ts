@@ -265,6 +265,7 @@ export interface TOrder {
   };
   invoiceSync: {
     isSynced: boolean;
+    state?: string;
     invoiceNo?: string;
     atcud?: string;
     signature?: string;
